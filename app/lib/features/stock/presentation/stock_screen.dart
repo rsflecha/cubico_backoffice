@@ -44,6 +44,19 @@ class StockScreen extends ConsumerWidget {
                 for (final s in stocks)
                   if (s.filamentId == f.id) (f, s),
             ];
+            if (stocks.isEmpty) {
+              // ainda nada lançado: o stock nasce das compras a fornecedores
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text(
+                    "Ainda não há filamento no stock. Lança as compras em Custos e preços → Compras a fornecedores "
+                    "(também as antigas) e depois faz o acerto na balança.",
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              );
+            }
             if (rows.isEmpty) {
               return const Center(child: Text("Ainda não há filamentos."));
             }

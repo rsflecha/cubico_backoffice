@@ -2,6 +2,7 @@ import 'package:cubico_backoffice/features/auth/domain/app_user.dart';
 import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart';
 import 'package:cubico_backoffice/features/costs/domain/filament.dart';
 import 'package:cubico_backoffice/features/costs/presentation/costs_providers.dart';
+import 'package:cubico_backoffice/features/stock/domain/filament_stock.dart';
 import 'package:cubico_backoffice/features/stock/presentation/filament_stock_screen.dart';
 import 'package:cubico_backoffice/features/stock/presentation/stock_providers.dart';
 import 'package:cubico_backoffice/features/stock/presentation/stock_screen.dart';
@@ -163,5 +164,21 @@ void fixRound1() {
     );
     expect(find.text("Ainda não há filamentos."), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets("lista sem stock: sem «Registar compra»; o texto manda lançar as compras em Custos e preços", (tester) async {
+    await _open(
+      tester,
+      const StockScreen(),
+      extra: [filamentStockProvider.overrideWith((ref) async => <FilamentStock>[])],
+    );
+    expect(find.text("Registar compra"), findsNothing);
+    expect(
+      find.text(
+        "Ainda não há filamento no stock. Lança as compras em Custos e preços → Compras a fornecedores "
+        "(também as antigas) e depois faz o acerto na balança.",
+      ),
+      findsOneWidget,
+    );
   });
 }

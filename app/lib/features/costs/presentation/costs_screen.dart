@@ -4,6 +4,7 @@ import 'package:cubico_backoffice/features/costs/presentation/tabs/fees_tab.dart
 import 'package:cubico_backoffice/features/costs/presentation/tabs/filaments_tab.dart';
 import 'package:cubico_backoffice/features/costs/presentation/tabs/margins_tab.dart';
 import 'package:cubico_backoffice/features/costs/presentation/tabs/shipping_tab.dart';
+import 'package:cubico_backoffice/features/purchases/presentation/purchases_tab.dart';
 import 'package:material_ui/material_ui.dart';
 
 class CostsScreen extends StatelessWidget {
@@ -12,7 +13,7 @@ class CostsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 6,
+      length: 7,
       child: Scaffold(
         appBar: AppBar(
           title: const Text("Custos e preços"),
@@ -23,6 +24,7 @@ class CostsScreen extends StatelessWidget {
               Tab(text: "Energia e impressoras"),
               Tab(text: "Filamentos"),
               Tab(text: "Embalagens e componentes"),
+              Tab(text: "Compras a fornecedores"),
               Tab(text: "Portes de envio"),
               Tab(text: "Taxas"),
               Tab(text: "Margens e custos fixos"),
@@ -34,6 +36,7 @@ class CostsScreen extends StatelessWidget {
             EnergyTab(),
             FilamentsTab(),
             ComponentsTab(),
+            PurchasesTab(),
             ShippingTab(),
             FeesTab(),
             MarginsTab(),
