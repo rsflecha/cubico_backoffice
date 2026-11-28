@@ -149,12 +149,110 @@ $app->put('/api/settings', function (Request $request, Response $response) {
 })->add($requireAdmin)->add($requireAuth);
 
 // ─────────── Custos fixos mensais (Etsy Plus, alojamento…) ───────────
-tableRoutes($app, '/api/fixed-costs', 'fixed_costs', [
+// Cada custo vale de start_month até end_month (inclusive); sem fim = continua (migração 016).
+// dates_confirmed = false enquanto o Rui não confirmou as datas.
+const FIXED_COST_TYPES = [
     'id' => 'int',
     'name' => 'string',
     'monthly_value' => 'float',
-], required: ['name', 'monthly_value'], canCreate: true, orderBy: 'name',
-   requireAuth: $requireAuth, requireAdmin: $requireAdmin);
+    'start_month' => 'string',
+    'end_month' => 'string',
+    'dates_confirmed' => 'bool',
+];
+
+/** "AAAA-MM" ou "AAAA-MM-DD" → "AAAA-MM-01"; null se não for uma data de calendário. */
+function fixedCostMonth(mixed $value): ?string
+{
+    if (!is_string($value) || preg_match('/^(\d{4})-(\d{2})(?:-(\d{2}))?$/', trim($value), $m) !== 1) {
+        return null;
+    }
+    if (!checkdate((int) $m[2], isset($m[3]) ? (int) $m[3] : 1, (int) $m[1])) {
+        return null;
+    }
+    return "$m[1]-$m[2]-01";
+}
+
+/** Valida um custo fixo completo; devolve [valores para gravar, erro]. */
+function fixedCostClean(array $data): array
+{
+    $name = $data['name'] ?? null;
+    if (!is_string($name) || trim($name) === '' || mb_strlen(trim($name)) > 80) {
+        return [null, 'O nome tem de ter entre 1 e 80 caracteres.'];
+    }
+    $value = $data['monthly_value'] ?? null;
+    if (!is_numeric($value) || (float) $value < 0 || (float) $value > 99999999) {
+        return [null, 'O valor mensal tem de ser um número igual ou maior que zero.'];
+    }
+    $start = fixedCostMonth($data['start_month'] ?? null);
+    if ($start === null) {
+        return [null, 'O mês tem de ser no formato AAAA-MM.'];
+    }
+    $end = null;
+    if (($data['end_month'] ?? null) !== null && $data['end_month'] !== '') {
+        $end = fixedCostMonth($data['end_month']);
+        if ($end === null) {
+            return [null, 'O mês tem de ser no formato AAAA-MM.'];
+        }
+        if ($end < $start) {
+            return [null, 'O mês de fim não pode ser antes do mês de início.'];
+        }
+    }
+    return [[trim($name), round((float) $value, 2), $start, $end, !empty($data['dates_confirmed']) ? 1 : 0], null];
+}
+
+function fixedCostFind(int $id): ?array
+{
+    $st = db()->prepare('SELECT * FROM fixed_costs WHERE id = ?');
+    $st->execute([$id]);
+    return $st->fetch() ?: null;
+}
+
+// GET /api/fixed-costs → a lista (só administrador)
+$app->get('/api/fixed-costs', function (Request $request, Response $response) {
+    $rows = db()->query('SELECT * FROM fixed_costs ORDER BY name')->fetchAll();
+    return json($response, array_map(fn ($r) => typed($r, FIXED_COST_TYPES), $rows));
+})->add($requireAdmin)->add($requireAuth);
+
+// POST /api/fixed-costs → criar (nome, valor e mês de início são obrigatórios)
+$app->post('/api/fixed-costs', function (Request $request, Response $response) {
+    $body = body($request);
+    foreach (['name', 'monthly_value', 'start_month'] as $required) {
+        if (!isset($body[$required]) || trim((string) $body[$required]) === '') {
+            return fail($response, "Falta preencher: $required.", 422);
+        }
+    }
+    [$values, $error] = fixedCostClean($body);
+    if ($error !== null) {
+        return fail($response, $error, 422);
+    }
+    db()->prepare(
+        'INSERT INTO fixed_costs (name, monthly_value, start_month, end_month, dates_confirmed) VALUES (?, ?, ?, ?, ?)'
+    )->execute($values);
+    return json($response, typed(fixedCostFind((int) db()->lastInsertId()), FIXED_COST_TYPES), 201);
+})->add($requireAdmin)->add($requireAuth);
+
+// PUT /api/fixed-costs/{id} → mudar (só o que veio; as datas são conferidas no resultado final)
+$app->put('/api/fixed-costs/{id}', function (Request $request, Response $response, array $args) {
+    $id = (int) $args['id'];
+    $current = fixedCostFind($id);
+    if ($current === null) {
+        return fail($response, 'Este registo já não existe.', 404);
+    }
+    $body = body($request);
+    $keys = ['name', 'monthly_value', 'start_month', 'end_month', 'dates_confirmed'];
+    $sent = array_intersect_key($body, array_flip($keys));
+    if ($sent === []) {
+        return fail($response, 'Não há nada para mudar.', 422);
+    }
+    [$values, $error] = fixedCostClean(array_merge($current, $sent));
+    if ($error !== null) {
+        return fail($response, $error, 422);
+    }
+    db()->prepare(
+        'UPDATE fixed_costs SET name = ?, monthly_value = ?, start_month = ?, end_month = ?, dates_confirmed = ? WHERE id = ?'
+    )->execute([...$values, $id]);
+    return json($response, typed(fixedCostFind($id), FIXED_COST_TYPES));
+})->add($requireAdmin)->add($requireAuth);
 
 // DELETE /api/fixed-costs/{id} → apagar (não está ligado a nada: apaga-se sempre)
 $app->delete('/api/fixed-costs/{id}', function (Request $request, Response $response, array $args) {

@@ -23,6 +23,7 @@ require __DIR__ . '/../src/sku.php';    // os SKU automáticos (CD3-SUP-01-01)
 require __DIR__ . '/../src/production.php'; // encomenda paga → produção sozinha
 require __DIR__ . '/../src/stock.php';  // o stock de filamento (livro de movimentos e as contas)
 require __DIR__ . '/../src/supplier_purchases.php'; // as compras a fornecedores (linhas, portes, efeito no stock)
+require __DIR__ . '/../src/investment.php'; // o resumo do investimento (investido, retorno, desperdício)
 require __DIR__ . '/../src/etsy.php';   // a ligação à Etsy (OAuth e pedidos)
 require __DIR__ . '/../src/etsy_sync.php'; // a importação das encomendas da Etsy
 require __DIR__ . '/../src/etsy_listings.php'; // conferir os SKU dos anúncios
@@ -46,6 +47,7 @@ require __DIR__ . '/../routes/passkeys.php';
 require __DIR__ . '/../routes/categories.php';
 require __DIR__ . '/../routes/costs.php';
 require __DIR__ . '/../routes/stock.php';
+require __DIR__ . '/../routes/supplier_purchases.php';
 require __DIR__ . '/../routes/products.php';
 require __DIR__ . '/../routes/customers.php';
 require __DIR__ . '/../routes/postal_codes.php';

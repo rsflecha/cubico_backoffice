@@ -87,6 +87,8 @@ try {
     $staffToken = makeToken($pdo->query("SELECT * FROM users WHERE id = $staffId")->fetch());
 
     // Compras: a rota antiga já não existe (as compras são a fornecedores); responde 410 ao administrador.
+    [, , $beforeList] = call('GET', "/filaments/$filamentId/movements", null, $adminToken);
+    $movementsBefore = count($beforeList);
     $oldBody = ['spools' => 1, 'paid_price' => 15, 'shipping_cost' => 0];
     [$c, , $j] = call('POST', "/filaments/$filamentId/purchases", $oldBody, $adminToken);
     check('admin compra pela rota antiga: 410 com mensagem', $c === 410 && str_contains((string) ($j['error'] ?? ''), 'Compras a fornecedores'), [$c, $j]);
@@ -96,8 +98,8 @@ try {
     check('corpo inválido pela rota antiga: também 410', $c === 410, $c);
     [$c] = call('POST', '/filaments/999999/purchases', $oldBody, $adminToken);
     check('filamento que não existe pela rota antiga: também 410', $c === 410, $c);
-    [$c, $raw] = call('GET', "/filaments/$filamentId/movements", null, $adminToken);
-    check('a rota antiga não gravou nenhum movimento de compra', $c === 200 && !str_contains($raw, '"purchase"'), $c);
+    [$c, , $after] = call('GET', "/filaments/$filamentId/movements", null, $adminToken);
+    check('a rota antiga não gravou nenhum movimento', $c === 200 && count($after) === $movementsBefore, [$c, count($after), $movementsBefore]);
     [$c] = call('POST', "/filaments/$filamentId/adjustments", ['closed_spools' => 0, 'open_gross_g' => []], $staffToken);
     check('colaborador acerta: 403', $c === 403, $c);
 
@@ -148,6 +150,7 @@ try {
     echo 'FAIL  exceção: ' . get_class($e) . ': ' . $e->getMessage() . "\n";
 } finally {
     // Só a limpeza do teste, na base do PC: a API em si nunca apaga movimentos.
+    $pdo->prepare('UPDATE filament_movements SET reverses_id = NULL WHERE id > ?')->execute([$maxMovement]);
     $pdo->prepare('DELETE FROM filament_movements WHERE id > ?')->execute([$maxMovement]);
     $pdo->prepare('DELETE FROM supplier_purchases WHERE id > ?')->execute([$maxPurchase]);
     $pdo->prepare('UPDATE filaments SET empty_spool_g = ?, paid_price = ?, shipping_cost = ?, spools_in_order = ? WHERE id = ?')

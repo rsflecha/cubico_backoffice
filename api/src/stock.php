@@ -45,6 +45,7 @@ function filamentStocks(): array
            LEFT JOIN filament_movements m ON m.filament_id = f.id
           WHERE f.is_active = 1
           GROUP BY f.id, f.spool_weight_g, f.min_stock_g, f.material, f.color_name
+         HAVING COUNT(m.id) > 0
           ORDER BY f.material, f.color_name'
     )->fetchAll();
 
