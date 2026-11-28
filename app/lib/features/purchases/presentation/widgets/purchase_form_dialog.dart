@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 Future<bool?> showPurchaseFormDialog(BuildContext context, {SupplierPurchase? purchase}) {
   return showDialog<bool>(
     context: context,
+    barrierDismissible: false, // tocar fora a meio de «Gravar» perdia o refresh e convidava a lançar a compra duas vezes
     builder: (_) => PurchaseFormDialog(purchase: purchase),
   );
 }
@@ -236,13 +237,14 @@ class _PurchaseFormDialogState extends ConsumerState<PurchaseFormDialog> {
   }
 
   /// Depois de gravar ou apagar, tudo o que mostra compras, stock, filamentos ou componentes recarrega.
-  void _refresh() {
-    ref.invalidate(supplierPurchasesProvider);
-    ref.invalidate(investmentSummaryProvider);
-    ref.invalidate(filamentsProvider);
-    ref.invalidate(componentsProvider);
-    ref.invalidate(filamentStockProvider);
-    ref.invalidate(filamentMovementsProvider);
+  /// Recebe o container guardado ANTES do await: corre mesmo que a janela já não exista.
+  static void _refresh(ProviderContainer container) {
+    container.invalidate(supplierPurchasesProvider);
+    container.invalidate(investmentSummaryProvider);
+    container.invalidate(filamentsProvider);
+    container.invalidate(componentsProvider);
+    container.invalidate(filamentStockProvider);
+    container.invalidate(filamentMovementsProvider);
   }
 
   Future<bool> _confirm(String title, List<String> lines, String yes) async {
@@ -262,6 +264,7 @@ class _PurchaseFormDialogState extends ConsumerState<PurchaseFormDialog> {
 
   Future<void> _save() async {
     if (_saving) return;
+    final container = ProviderScope.containerOf(context, listen: false);
     final problem = _problem();
     if (problem != null) {
       setState(() => _error = problem);
@@ -297,7 +300,7 @@ class _PurchaseFormDialogState extends ConsumerState<PurchaseFormDialog> {
       } else {
         await repository.createPurchase(draft);
       }
-      _refresh();
+      _refresh(container);
       if (!mounted) return;
       Navigator.pop(context, true);
     } on ApiException catch (e) {
@@ -312,6 +315,7 @@ class _PurchaseFormDialogState extends ConsumerState<PurchaseFormDialog> {
   Future<void> _delete() async {
     if (_saving) return;
     final p = widget.purchase!;
+    final container = ProviderScope.containerOf(context, listen: false);
     setState(() {
       _saving = true;
       _error = null;
@@ -334,7 +338,7 @@ class _PurchaseFormDialogState extends ConsumerState<PurchaseFormDialog> {
         return;
       }
       await ref.read(purchaseRepositoryProvider).deletePurchase(p.id);
-      _refresh();
+      _refresh(container);
       if (!mounted) return;
       Navigator.pop(context, true);
     } on ApiException catch (e) {

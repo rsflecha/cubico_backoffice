@@ -250,6 +250,7 @@ class DemoPurchaseRepository implements PurchaseRepository {
       }
     }
     fixed = _round(fixed, 2);
+    final fixedUnconfirmed = (await fixedCosts.fetchAll()).where((c) => !c.datesConfirmed).length;
     final profit = _round(ordersProfit - fixed, 2);
     final recovered = invested.total > 0 ? _round(profit / invested.total * 100, 1) : 0.0;
 
@@ -265,6 +266,7 @@ class DemoPurchaseRepository implements PurchaseRepository {
       sales: sales,
       ordersProfit: ordersProfit,
       fixedCosts: fixed,
+      fixedCostsUnconfirmed: fixedUnconfirmed,
       profit: profit,
       recoveredPct: recovered,
       waste: InvestmentWaste(

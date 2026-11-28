@@ -49,7 +49,80 @@ Future<void> _openCard(WidgetTester tester) async {
   await _settle(tester);
 }
 
+/// Dois custos: um por confirmar (entrou em março de 2026) e um confirmado.
+Future<void> _openCardWith(WidgetTester tester, List<FixedCost> costs) async {
+  tester.view.physicalSize = const Size(1000, 2000);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        demoModeProvider.overrideWith(_Demo.new),
+        sessionProvider.overrideWith(_Admin.new),
+        fixedCostsProvider.overrideWith((ref) async => costs),
+      ],
+      child: const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: FixedCostsCard()))),
+    ),
+  );
+  await _settle(tester);
+}
+
 void main() {
+  testWidgets("custo por confirmar: o mês de início abre vazio e «Guardar» exige-o", (tester) async {
+    await _openCardWith(tester, [
+      FixedCost(id: 1, name: "Pendente", monthlyValue: 10, startMonth: DateTime(2026, 3)),
+    ]);
+    await tester.tap(find.text("Pendente"));
+    await _settle(tester);
+    final start = tester.widget<TextField>(find.widgetWithText(TextField, "Mês de início"));
+    expect(start.controller!.text, "");
+    await tester.tap(find.text("Guardar"));
+    await _settle(tester);
+    expect(find.text("Falta o mês de início."), findsOneWidget);
+    expect(find.text("Pendente"), findsWidgets); // a janela não fechou
+  });
+
+  testWidgets("custo confirmado: o mês de início vem preenchido", (tester) async {
+    await _openCardWith(tester, [
+      FixedCost(id: 1, name: "Certo", monthlyValue: 10, startMonth: DateTime(2026, 3), datesConfirmed: true),
+    ]);
+    await tester.tap(find.text("Certo"));
+    await _settle(tester);
+    final start = tester.widget<TextField>(find.widgetWithText(TextField, "Mês de início"));
+    expect(start.controller!.text, "03/2026");
+  });
+
+  testWidgets("a lista marca os custos por confirmar", (tester) async {
+    await _openCardWith(tester, [
+      FixedCost(id: 1, name: "Pendente", monthlyValue: 10, startMonth: DateTime(2026, 3)),
+      FixedCost(id: 2, name: "Certo", monthlyValue: 5, startMonth: DateTime(2026, 3), datesConfirmed: true),
+    ]);
+    expect(find.textContaining("por confirmar"), findsOneWidget);
+  });
+
+  testWidgets("o aviso diz o mês guardado, não o mês de hoje", (tester) async {
+    await _openCardWith(tester, [
+      FixedCost(id: 1, name: "Pendente", monthlyValue: 10, startMonth: DateTime(2026, 3)),
+    ]);
+    expect(find.textContaining("entraram como 03/2026"), findsOneWidget);
+  });
+
+  testWidgets("«Total por mês» só soma os custos ativos neste mês", (tester) async {
+    final now = DateTime.now();
+    await _openCardWith(tester, [
+      FixedCost(
+        id: 1,
+        name: "Acabou",
+        monthlyValue: 50,
+        startMonth: DateTime(2025, 1),
+        endMonth: DateTime(now.year, now.month - 1),
+        datesConfirmed: true,
+      ),
+      FixedCost(id: 2, name: "Ativo", monthlyValue: 8, startMonth: DateTime(2025, 1), datesConfirmed: true),
+    ]);
+    expect(find.text("8,00 €"), findsNWidgets(2)); // a linha e o total
+    expect(find.text("58,00 €"), findsNothing);
+  });
   testWidgets("custo por confirmar: aviso; depois de gravar com um mês, o aviso sai", (tester) async {
     await _openCard(tester);
     expect(find.textContaining(_warning), findsOneWidget);

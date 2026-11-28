@@ -30,8 +30,21 @@ final supplierPurchasesProvider = FutureProvider<List<SupplierPurchase>>((ref) {
 });
 
 /// O resumo "Investimento e retorno".
-final investmentSummaryProvider = FutureProvider<InvestmentSummary>((ref) {
-  return ref.watch(purchaseRepositoryProvider).fetchInvestmentSummary();
+/// Depende das encomendas, dos custos fixos e do stock: quando algum deles é invalidado (encomenda criada,
+/// cancelada ou mudada; custo fixo gravado; acerto de stock), o resumo refaz-se sozinho.
+final investmentSummaryProvider = FutureProvider<InvestmentSummary>((ref) async {
+  final repository = ref.watch(purchaseRepositoryProvider);
+  // espera (em paralelo) que cada um acabe de carregar, para o resumo não se refazer a meio; se algum falhar,
+  // o resumo pede à API na mesma (que é quem faz as contas)
+  await Future.wait([
+    for (final dependency in [
+      ref.watch(ordersProvider.future),
+      ref.watch(fixedCostsProvider.future),
+      ref.watch(filamentStockProvider.future),
+    ])
+      dependency.then<void>((_) {}, onError: (_) {}),
+  ]);
+  return repository.fetchInvestmentSummary();
 });
 
 /// Os fornecedores já usados (sem repetidos, por ordem alfabética), para sugerir ao escrever.

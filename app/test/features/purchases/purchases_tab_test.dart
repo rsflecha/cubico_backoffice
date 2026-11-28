@@ -49,6 +49,16 @@ Future<void> _type(WidgetTester tester, String label, String text) async {
 
 void main() {
   phoneTests();
+  testWidgets("a janela da compra não fecha ao tocar fora (podia perder o refresh e lançar a compra duas vezes)", (tester) async {
+    await _open(tester);
+    await tester.tap(find.text("Registar compra"));
+    await _settle(tester);
+    expect(find.text("Gravar"), findsOneWidget);
+    await tester.tapAt(const Offset(5, 5)); // fora da janela
+    await _settle(tester);
+    expect(find.text("Gravar"), findsOneWidget);
+  });
+
   testWidgets("lista: as 3 compras do demo com o total de cada uma", (tester) async {
     await _open(tester);
     expect(find.text("Bambu Lab Store"), findsNWidgets(3));

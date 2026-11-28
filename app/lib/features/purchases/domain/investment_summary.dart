@@ -43,6 +43,8 @@ abstract class InvestmentSummary with _$InvestmentSummary {
     required double sales,
     required double ordersProfit,
     required double fixedCosts,
+    // custos fixos com as datas por confirmar: o lucro pode estar alto enquanto houver algum
+    @Default(0) int fixedCostsUnconfirmed,
     required double profit, // lucro das encomendas − custos fixos
     required double recoveredPct, // lucro / investido, em %
     required InvestmentWaste waste,

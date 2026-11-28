@@ -91,6 +91,15 @@ class _Content extends StatelessWidget {
           value: euro(s.profit),
           note: "já tira ${euro(s.fixedCosts)} de custos fixos",
         ),
+        if (s.fixedCostsUnconfirmed > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              "${s.fixedCostsUnconfirmed} ${s.fixedCostsUnconfirmed == 1 ? "custo fixo" : "custos fixos"} "
+              "por confirmar — o lucro pode estar alto",
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
         const SizedBox(height: 4),
         Text(
           "Recuperado ${percentText(s.recoveredPct)} do investido",

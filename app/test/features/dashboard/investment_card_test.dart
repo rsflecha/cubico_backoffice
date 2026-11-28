@@ -24,12 +24,13 @@ class _Staff extends SessionNotifier {
   AppUser? build() => const AppUser(id: 2, name: "Ana", email: "ana@teste.pt", role: UserRole.staff);
 }
 
-InvestmentSummary _summary({double pct = 30, InvestmentWaste? waste}) => InvestmentSummary(
+InvestmentSummary _summary({double pct = 30, InvestmentWaste? waste, int unconfirmed = 0}) => InvestmentSummary(
   since: DateTime(2026, 3, 5),
   invested: const InvestedBreakdown(total: 500, filament: 300, component: 120, other: 80),
   sales: 400,
   ordersProfit: 180,
   fixedCosts: 30,
+  fixedCostsUnconfirmed: unconfirmed,
   profit: 150,
   recoveredPct: pct,
   waste: waste ?? const InvestmentWaste(boughtG: 5000, stockG: 3000, soldG: 1800, grams: 200, euros: 4.5),
@@ -105,6 +106,21 @@ void main() {
       ),
     );
     expect(find.textContaining("3 filamentos vendidos sem compra lançada"), findsOneWidget);
+  });
+
+  testWidgets("custos fixos por confirmar: avisa ao lado do lucro", (tester) async {
+    await _openCard(tester, _summary(unconfirmed: 2));
+    expect(find.text("2 custos fixos por confirmar — o lucro pode estar alto"), findsOneWidget);
+  });
+
+  testWidgets("um custo fixo por confirmar: singular", (tester) async {
+    await _openCard(tester, _summary(unconfirmed: 1));
+    expect(find.text("1 custo fixo por confirmar — o lucro pode estar alto"), findsOneWidget);
+  });
+
+  testWidgets("sem custos por confirmar: sem aviso", (tester) async {
+    await _openCard(tester, _summary());
+    expect(find.textContaining("por confirmar"), findsNothing);
   });
 
   testWidgets("erro ao carregar: traço e tentar outra vez, nunca 0 €", (tester) async {

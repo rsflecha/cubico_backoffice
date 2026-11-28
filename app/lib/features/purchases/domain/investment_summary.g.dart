@@ -59,6 +59,8 @@ _InvestmentSummary _$InvestmentSummaryFromJson(Map<String, dynamic> json) =>
       sales: (json['sales'] as num).toDouble(),
       ordersProfit: (json['orders_profit'] as num).toDouble(),
       fixedCosts: (json['fixed_costs'] as num).toDouble(),
+      fixedCostsUnconfirmed:
+          (json['fixed_costs_unconfirmed'] as num?)?.toInt() ?? 0,
       profit: (json['profit'] as num).toDouble(),
       recoveredPct: (json['recovered_pct'] as num).toDouble(),
       waste: InvestmentWaste.fromJson(json['waste'] as Map<String, dynamic>),
@@ -71,6 +73,7 @@ Map<String, dynamic> _$InvestmentSummaryToJson(_InvestmentSummary instance) =>
       'sales': instance.sales,
       'orders_profit': instance.ordersProfit,
       'fixed_costs': instance.fixedCosts,
+      'fixed_costs_unconfirmed': instance.fixedCostsUnconfirmed,
       'profit': instance.profit,
       'recovered_pct': instance.recoveredPct,
       'waste': instance.waste.toJson(),

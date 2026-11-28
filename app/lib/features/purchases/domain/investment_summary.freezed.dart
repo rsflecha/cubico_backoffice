@@ -574,7 +574,8 @@ as int,
 mixin _$InvestmentSummary {
 
  DateTime? get since;// desde quando se conta (a compra mais antiga)
- InvestedBreakdown get invested; double get sales; double get ordersProfit; double get fixedCosts; double get profit;// lucro das encomendas − custos fixos
+ InvestedBreakdown get invested; double get sales; double get ordersProfit; double get fixedCosts;// custos fixos com as datas por confirmar: o lucro pode estar alto enquanto houver algum
+ int get fixedCostsUnconfirmed; double get profit;// lucro das encomendas − custos fixos
  double get recoveredPct;// lucro / investido, em %
  InvestmentWaste get waste;
 /// Create a copy of InvestmentSummary
@@ -589,16 +590,16 @@ $InvestmentSummaryCopyWith<InvestmentSummary> get copyWith => _$InvestmentSummar
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is InvestmentSummary&&(identical(other.since, since) || other.since == since)&&(identical(other.invested, invested) || other.invested == invested)&&(identical(other.sales, sales) || other.sales == sales)&&(identical(other.ordersProfit, ordersProfit) || other.ordersProfit == ordersProfit)&&(identical(other.fixedCosts, fixedCosts) || other.fixedCosts == fixedCosts)&&(identical(other.profit, profit) || other.profit == profit)&&(identical(other.recoveredPct, recoveredPct) || other.recoveredPct == recoveredPct)&&(identical(other.waste, waste) || other.waste == waste));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is InvestmentSummary&&(identical(other.since, since) || other.since == since)&&(identical(other.invested, invested) || other.invested == invested)&&(identical(other.sales, sales) || other.sales == sales)&&(identical(other.ordersProfit, ordersProfit) || other.ordersProfit == ordersProfit)&&(identical(other.fixedCosts, fixedCosts) || other.fixedCosts == fixedCosts)&&(identical(other.fixedCostsUnconfirmed, fixedCostsUnconfirmed) || other.fixedCostsUnconfirmed == fixedCostsUnconfirmed)&&(identical(other.profit, profit) || other.profit == profit)&&(identical(other.recoveredPct, recoveredPct) || other.recoveredPct == recoveredPct)&&(identical(other.waste, waste) || other.waste == waste));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,since,invested,sales,ordersProfit,fixedCosts,profit,recoveredPct,waste);
+int get hashCode => Object.hash(runtimeType,since,invested,sales,ordersProfit,fixedCosts,fixedCostsUnconfirmed,profit,recoveredPct,waste);
 
 @override
 String toString() {
-  return 'InvestmentSummary(since: $since, invested: $invested, sales: $sales, ordersProfit: $ordersProfit, fixedCosts: $fixedCosts, profit: $profit, recoveredPct: $recoveredPct, waste: $waste)';
+  return 'InvestmentSummary(since: $since, invested: $invested, sales: $sales, ordersProfit: $ordersProfit, fixedCosts: $fixedCosts, fixedCostsUnconfirmed: $fixedCostsUnconfirmed, profit: $profit, recoveredPct: $recoveredPct, waste: $waste)';
 }
 
 
@@ -609,7 +610,7 @@ abstract mixin class $InvestmentSummaryCopyWith<$Res>  {
   factory $InvestmentSummaryCopyWith(InvestmentSummary value, $Res Function(InvestmentSummary) _then) = _$InvestmentSummaryCopyWithImpl;
 @useResult
 $Res call({
- DateTime? since, InvestedBreakdown invested, double sales, double ordersProfit, double fixedCosts, double profit, double recoveredPct, InvestmentWaste waste
+ DateTime? since, InvestedBreakdown invested, double sales, double ordersProfit, double fixedCosts, int fixedCostsUnconfirmed, double profit, double recoveredPct, InvestmentWaste waste
 });
 
 
@@ -626,14 +627,15 @@ class _$InvestmentSummaryCopyWithImpl<$Res>
 
 /// Create a copy of InvestmentSummary
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? since = freezed,Object? invested = null,Object? sales = null,Object? ordersProfit = null,Object? fixedCosts = null,Object? profit = null,Object? recoveredPct = null,Object? waste = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? since = freezed,Object? invested = null,Object? sales = null,Object? ordersProfit = null,Object? fixedCosts = null,Object? fixedCostsUnconfirmed = null,Object? profit = null,Object? recoveredPct = null,Object? waste = null,}) {
   return _then(_self.copyWith(
 since: freezed == since ? _self.since : since // ignore: cast_nullable_to_non_nullable
 as DateTime?,invested: null == invested ? _self.invested : invested // ignore: cast_nullable_to_non_nullable
 as InvestedBreakdown,sales: null == sales ? _self.sales : sales // ignore: cast_nullable_to_non_nullable
 as double,ordersProfit: null == ordersProfit ? _self.ordersProfit : ordersProfit // ignore: cast_nullable_to_non_nullable
 as double,fixedCosts: null == fixedCosts ? _self.fixedCosts : fixedCosts // ignore: cast_nullable_to_non_nullable
-as double,profit: null == profit ? _self.profit : profit // ignore: cast_nullable_to_non_nullable
+as double,fixedCostsUnconfirmed: null == fixedCostsUnconfirmed ? _self.fixedCostsUnconfirmed : fixedCostsUnconfirmed // ignore: cast_nullable_to_non_nullable
+as int,profit: null == profit ? _self.profit : profit // ignore: cast_nullable_to_non_nullable
 as double,recoveredPct: null == recoveredPct ? _self.recoveredPct : recoveredPct // ignore: cast_nullable_to_non_nullable
 as double,waste: null == waste ? _self.waste : waste // ignore: cast_nullable_to_non_nullable
 as InvestmentWaste,
@@ -739,10 +741,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime? since,  InvestedBreakdown invested,  double sales,  double ordersProfit,  double fixedCosts,  double profit,  double recoveredPct,  InvestmentWaste waste)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime? since,  InvestedBreakdown invested,  double sales,  double ordersProfit,  double fixedCosts,  int fixedCostsUnconfirmed,  double profit,  double recoveredPct,  InvestmentWaste waste)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _InvestmentSummary() when $default != null:
-return $default(_that.since,_that.invested,_that.sales,_that.ordersProfit,_that.fixedCosts,_that.profit,_that.recoveredPct,_that.waste);case _:
+return $default(_that.since,_that.invested,_that.sales,_that.ordersProfit,_that.fixedCosts,_that.fixedCostsUnconfirmed,_that.profit,_that.recoveredPct,_that.waste);case _:
   return orElse();
 
 }
@@ -760,10 +762,10 @@ return $default(_that.since,_that.invested,_that.sales,_that.ordersProfit,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime? since,  InvestedBreakdown invested,  double sales,  double ordersProfit,  double fixedCosts,  double profit,  double recoveredPct,  InvestmentWaste waste)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime? since,  InvestedBreakdown invested,  double sales,  double ordersProfit,  double fixedCosts,  int fixedCostsUnconfirmed,  double profit,  double recoveredPct,  InvestmentWaste waste)  $default,) {final _that = this;
 switch (_that) {
 case _InvestmentSummary():
-return $default(_that.since,_that.invested,_that.sales,_that.ordersProfit,_that.fixedCosts,_that.profit,_that.recoveredPct,_that.waste);case _:
+return $default(_that.since,_that.invested,_that.sales,_that.ordersProfit,_that.fixedCosts,_that.fixedCostsUnconfirmed,_that.profit,_that.recoveredPct,_that.waste);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -780,10 +782,10 @@ return $default(_that.since,_that.invested,_that.sales,_that.ordersProfit,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime? since,  InvestedBreakdown invested,  double sales,  double ordersProfit,  double fixedCosts,  double profit,  double recoveredPct,  InvestmentWaste waste)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime? since,  InvestedBreakdown invested,  double sales,  double ordersProfit,  double fixedCosts,  int fixedCostsUnconfirmed,  double profit,  double recoveredPct,  InvestmentWaste waste)?  $default,) {final _that = this;
 switch (_that) {
 case _InvestmentSummary() when $default != null:
-return $default(_that.since,_that.invested,_that.sales,_that.ordersProfit,_that.fixedCosts,_that.profit,_that.recoveredPct,_that.waste);case _:
+return $default(_that.since,_that.invested,_that.sales,_that.ordersProfit,_that.fixedCosts,_that.fixedCostsUnconfirmed,_that.profit,_that.recoveredPct,_that.waste);case _:
   return null;
 
 }
@@ -795,7 +797,7 @@ return $default(_that.since,_that.invested,_that.sales,_that.ordersProfit,_that.
 @JsonSerializable()
 
 class _InvestmentSummary implements InvestmentSummary {
-  const _InvestmentSummary({this.since, required this.invested, required this.sales, required this.ordersProfit, required this.fixedCosts, required this.profit, required this.recoveredPct, required this.waste});
+  const _InvestmentSummary({this.since, required this.invested, required this.sales, required this.ordersProfit, required this.fixedCosts, this.fixedCostsUnconfirmed = 0, required this.profit, required this.recoveredPct, required this.waste});
   factory _InvestmentSummary.fromJson(Map<String, dynamic> json) => _$InvestmentSummaryFromJson(json);
 
 @override final  DateTime? since;
@@ -804,6 +806,8 @@ class _InvestmentSummary implements InvestmentSummary {
 @override final  double sales;
 @override final  double ordersProfit;
 @override final  double fixedCosts;
+// custos fixos com as datas por confirmar: o lucro pode estar alto enquanto houver algum
+@override@JsonKey() final  int fixedCostsUnconfirmed;
 @override final  double profit;
 // lucro das encomendas − custos fixos
 @override final  double recoveredPct;
@@ -823,16 +827,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _InvestmentSummary&&(identical(other.since, since) || other.since == since)&&(identical(other.invested, invested) || other.invested == invested)&&(identical(other.sales, sales) || other.sales == sales)&&(identical(other.ordersProfit, ordersProfit) || other.ordersProfit == ordersProfit)&&(identical(other.fixedCosts, fixedCosts) || other.fixedCosts == fixedCosts)&&(identical(other.profit, profit) || other.profit == profit)&&(identical(other.recoveredPct, recoveredPct) || other.recoveredPct == recoveredPct)&&(identical(other.waste, waste) || other.waste == waste));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _InvestmentSummary&&(identical(other.since, since) || other.since == since)&&(identical(other.invested, invested) || other.invested == invested)&&(identical(other.sales, sales) || other.sales == sales)&&(identical(other.ordersProfit, ordersProfit) || other.ordersProfit == ordersProfit)&&(identical(other.fixedCosts, fixedCosts) || other.fixedCosts == fixedCosts)&&(identical(other.fixedCostsUnconfirmed, fixedCostsUnconfirmed) || other.fixedCostsUnconfirmed == fixedCostsUnconfirmed)&&(identical(other.profit, profit) || other.profit == profit)&&(identical(other.recoveredPct, recoveredPct) || other.recoveredPct == recoveredPct)&&(identical(other.waste, waste) || other.waste == waste));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,since,invested,sales,ordersProfit,fixedCosts,profit,recoveredPct,waste);
+int get hashCode => Object.hash(runtimeType,since,invested,sales,ordersProfit,fixedCosts,fixedCostsUnconfirmed,profit,recoveredPct,waste);
 
 @override
 String toString() {
-  return 'InvestmentSummary(since: $since, invested: $invested, sales: $sales, ordersProfit: $ordersProfit, fixedCosts: $fixedCosts, profit: $profit, recoveredPct: $recoveredPct, waste: $waste)';
+  return 'InvestmentSummary(since: $since, invested: $invested, sales: $sales, ordersProfit: $ordersProfit, fixedCosts: $fixedCosts, fixedCostsUnconfirmed: $fixedCostsUnconfirmed, profit: $profit, recoveredPct: $recoveredPct, waste: $waste)';
 }
 
 
@@ -843,7 +847,7 @@ abstract mixin class _$InvestmentSummaryCopyWith<$Res> implements $InvestmentSum
   factory _$InvestmentSummaryCopyWith(_InvestmentSummary value, $Res Function(_InvestmentSummary) _then) = __$InvestmentSummaryCopyWithImpl;
 @override @useResult
 $Res call({
- DateTime? since, InvestedBreakdown invested, double sales, double ordersProfit, double fixedCosts, double profit, double recoveredPct, InvestmentWaste waste
+ DateTime? since, InvestedBreakdown invested, double sales, double ordersProfit, double fixedCosts, int fixedCostsUnconfirmed, double profit, double recoveredPct, InvestmentWaste waste
 });
 
 
@@ -860,14 +864,15 @@ class __$InvestmentSummaryCopyWithImpl<$Res>
 
 /// Create a copy of InvestmentSummary
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? since = freezed,Object? invested = null,Object? sales = null,Object? ordersProfit = null,Object? fixedCosts = null,Object? profit = null,Object? recoveredPct = null,Object? waste = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? since = freezed,Object? invested = null,Object? sales = null,Object? ordersProfit = null,Object? fixedCosts = null,Object? fixedCostsUnconfirmed = null,Object? profit = null,Object? recoveredPct = null,Object? waste = null,}) {
   return _then(_InvestmentSummary(
 since: freezed == since ? _self.since : since // ignore: cast_nullable_to_non_nullable
 as DateTime?,invested: null == invested ? _self.invested : invested // ignore: cast_nullable_to_non_nullable
 as InvestedBreakdown,sales: null == sales ? _self.sales : sales // ignore: cast_nullable_to_non_nullable
 as double,ordersProfit: null == ordersProfit ? _self.ordersProfit : ordersProfit // ignore: cast_nullable_to_non_nullable
 as double,fixedCosts: null == fixedCosts ? _self.fixedCosts : fixedCosts // ignore: cast_nullable_to_non_nullable
-as double,profit: null == profit ? _self.profit : profit // ignore: cast_nullable_to_non_nullable
+as double,fixedCostsUnconfirmed: null == fixedCostsUnconfirmed ? _self.fixedCostsUnconfirmed : fixedCostsUnconfirmed // ignore: cast_nullable_to_non_nullable
+as int,profit: null == profit ? _self.profit : profit // ignore: cast_nullable_to_non_nullable
 as double,recoveredPct: null == recoveredPct ? _self.recoveredPct : recoveredPct // ignore: cast_nullable_to_non_nullable
 as double,waste: null == waste ? _self.waste : waste // ignore: cast_nullable_to_non_nullable
 as InvestmentWaste,

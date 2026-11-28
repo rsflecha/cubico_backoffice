@@ -47,6 +47,15 @@ class FixedCostsCard extends ConsumerWidget {
         : "de ${monthYearText(c.startMonth)} a ${monthYearText(end)}";
   }
 
+  /// Os meses de início guardados nos custos por confirmar, assim: "03/2026" ou "03/2026 e 11/2026".
+  static String _pendingMonths(List<FixedCost> list) {
+    final months = {
+      for (final c in list)
+        if (!c.datesConfirmed) c.startMonth.year * 100 + c.startMonth.month,
+    }.toList()..sort();
+    return months.map((m) => "${(m % 100).toString().padLeft(2, "0")}/${m ~/ 100}").join(" e ");
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final costs = ref.watch(fixedCostsProvider);
@@ -58,7 +67,9 @@ class FixedCostsCard extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, stack) => Text("Erro: $error"),
           data: (list) {
-            final total = list.fold(0.0, (sum, c) => sum + c.monthlyValue);
+            // só o que se paga neste mês: os custos já terminados não contam
+            final now = DateTime.now();
+            final total = list.where((c) => c.isActiveIn(now.year, now.month)).fold(0.0, (sum, c) => sum + c.monthlyValue);
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -80,7 +91,7 @@ class FixedCostsCard extends ConsumerWidget {
                     ),
                     child: Text(
                       "Confirma o mês de início de cada custo fixo "
-                      "(entraram todos como ${monthYearText(DateTime.now())}). "
+                      "(entraram como ${_pendingMonths(list)}). "
                       "Sem isto o retorno no Dashboard fica errado.",
                       style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
                     ),
@@ -91,7 +102,7 @@ class FixedCostsCard extends ConsumerWidget {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(c.name),
-                    subtitle: Text(_period(c)),
+                    subtitle: Text(c.datesConfirmed ? _period(c) : "${_period(c)} · por confirmar"),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -156,7 +167,12 @@ class _FixedCostDialogState extends State<_FixedCostDialog> {
     text: widget.initial == null ? "" : decimalField(widget.initial!.monthlyValue),
   );
 
-  late final _start = TextEditingController(text: _monthField(widget.initial?.startMonth ?? DateTime.now()));
+  // um custo por confirmar abre com o início VAZIO: o mês guardado é só o da migração e «Guardar» não o pode confirmar sem querer
+  late final _start = TextEditingController(
+    text: widget.initial == null
+        ? _monthField(DateTime.now())
+        : (widget.initial!.datesConfirmed ? _monthField(widget.initial!.startMonth) : ""),
+  );
   late final _end = TextEditingController(
     text: widget.initial?.endMonth == null ? "" : _monthField(widget.initial!.endMonth!),
   );
@@ -188,6 +204,7 @@ class _FixedCostDialogState extends State<_FixedCostDialog> {
   String? _problem(String name, double value, DateTime? start, DateTime? end) {
     if (name.isEmpty) return "Falta o nome.";
     if (value <= 0) return "O valor por mês tem de ser maior do que 0.";
+    if (_start.text.trim().isEmpty) return "Falta o mês de início.";
     if (start == null) return "O mês de início tem de ser assim: 03/2026.";
     if (_end.text.trim().isNotEmpty && end == null) return "O mês de fim tem de ser assim: 03/2026.";
     if (end != null && end.isBefore(start)) return "O mês de fim não pode ser antes do mês de início.";
