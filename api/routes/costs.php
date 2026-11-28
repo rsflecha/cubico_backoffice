@@ -24,9 +24,19 @@ tableRoutes($app, '/api/filaments', 'filaments', [
     'spools_in_order' => 'int',
     'min_stock_g' => 'int',
     'is_active' => 'bool',
-], required: ['material', 'color_name', 'list_price', 'paid_price'], canCreate: true,
+], required: ['material', 'color_name', 'list_price'], canCreate: true,
    orderBy: 'material, color_name', requireAuth: $requireAuth, requireAdmin: $requireAdmin,
-   hiddenFromStaff: ['list_price', 'paid_price', 'shipping_cost', 'spools_in_order']);
+   hiddenFromStaff: ['list_price', 'paid_price', 'shipping_cost', 'spools_in_order'],
+   // O preço pago, os portes e os rolos da encomenda vêm só das compras a fornecedores
+   // (src/supplier_purchases.php: vale a compra mais recente). Editar a ficha não lhes mexe.
+   ignoredOnUpdate: ['paid_price', 'shipping_cost', 'spools_in_order'],
+   // Um filamento novo, ainda sem compras, conta pelo preço normal até à primeira compra.
+   prepareCreate: function (array $body): array {
+       $body['paid_price'] = $body['list_price'] ?? null;
+       $body['shipping_cost'] = 0;
+       $body['spools_in_order'] = 1;
+       return $body;
+   });
 
 // ─────────── Embalagens e componentes ───────────
 tableRoutes($app, '/api/components', 'components', [

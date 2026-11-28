@@ -34,10 +34,15 @@ function tableRoutes(
     callable $requireAdmin,
     bool $everyoneCanList = false,
     array $hiddenFromStaff = [],
+    array $ignoredOnUpdate = [],
+    ?Closure $prepareCreate = null,
 ): void {
     // as colunas que a app pode mudar: todas menos o id e as datas automáticas
     $readOnly = ['id', 'created_at', 'updated_at'];
     $writable = array_values(array_filter(array_keys($types), fn ($c) => !in_array($c, $readOnly, true)));
+    // ao mudar, estas colunas são ignoradas em silêncio (quem as escreve é outra parte da API;
+    // apps antigas ainda as enviam e não podem estragar o valor certo)
+    $updatable = array_values(array_diff($writable, $ignoredOnUpdate));
 
     $find = function (int $id) use ($table): ?array {
         $stmt = db()->prepare("SELECT * FROM $table WHERE id = ?");
@@ -62,8 +67,12 @@ function tableRoutes(
 
     // POST → criar
     if ($canCreate) {
-        $app->post($path, function (Request $request, Response $response) use ($table, $types, $writable, $required, $find) {
+        $app->post($path, function (Request $request, Response $response) use ($table, $types, $writable, $required, $find, $prepareCreate) {
             $body = body($request);
+            // a tabela pode acertar o pedido antes de gravar (p.ex. valores que não vêm da app)
+            if ($prepareCreate !== null) {
+                $body = $prepareCreate($body);
+            }
             foreach ($required as $column) {
                 if (!isset($body[$column]) || trim((string) $body[$column]) === '') {
                     return fail($response, "Falta preencher: $column.", 422);
@@ -88,13 +97,13 @@ function tableRoutes(
     }
 
     // PUT {id} → mudar
-    $app->put("$path/{id}", function (Request $request, Response $response, array $args) use ($table, $types, $writable, $find) {
+    $app->put("$path/{id}", function (Request $request, Response $response, array $args) use ($table, $types, $updatable, $find) {
         $id = (int) $args['id'];
         if ($find($id) === null) {
             return fail($response, 'Este registo já não existe.', 404);
         }
         $body = body($request);
-        $columns = array_values(array_filter($writable, fn ($c) => array_key_exists($c, $body)));
+        $columns = array_values(array_filter($updatable, fn ($c) => array_key_exists($c, $body)));
         if ($columns === []) {
             return fail($response, 'Não há nada para mudar.', 422);
         }

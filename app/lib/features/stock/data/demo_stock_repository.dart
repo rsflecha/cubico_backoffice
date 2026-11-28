@@ -1,3 +1,4 @@
+import 'package:cubico_backoffice/features/costs/data/demo_filament_repository.dart';
 import 'package:cubico_backoffice/features/costs/domain/filament.dart';
 import 'package:cubico_backoffice/features/costs/domain/filament_repository.dart';
 import 'package:cubico_backoffice/features/stock/domain/filament_movement.dart';
@@ -72,7 +73,13 @@ class DemoStockRepository implements StockRepository {
       createdAt: DateTime.now(),
     );
     (_movements[filamentId] ??= []).add(movement);
-    await _filaments.update(f.copyWith(paidPrice: paidPrice, shippingCost: shippingShare, spoolsInOrder: spools));
+    // o preço da compra vai para o filamento por um caminho próprio: o update da ficha ignora-o
+    final filaments = _filaments;
+    if (filaments is DemoFilamentRepository) {
+      filaments.setPurchasePrice(filamentId, paidPrice: paidPrice, shippingCost: shippingShare, spoolsInOrder: spools);
+    } else {
+      await filaments.update(f.copyWith(paidPrice: paidPrice, shippingCost: shippingShare, spoolsInOrder: spools));
+    }
     return movement;
   }
 

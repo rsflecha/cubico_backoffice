@@ -83,5 +83,9 @@ const _monthNames = [
 /// Um mês por extenso: DateTime(2026, 3, 5) → "março de 2026".
 String monthYearText(DateTime date) => "${_monthNames[date.month - 1]} de ${date.year}";
 
+/// Uma data curta: DateTime(2026, 11, 5) → "05/11/2026".
+String dateText(DateTime date) =>
+    "${date.day.toString().padLeft(2, "0")}/${date.month.toString().padLeft(2, "0")}/${date.year}";
+
 /// Uma percentagem com 1 casa: 30.0 → "30,0 %".
 String percentText(double value) => "${value.toStringAsFixed(1).replaceAll(".", ",")} %";

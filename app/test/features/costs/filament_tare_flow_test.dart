@@ -115,13 +115,13 @@ void main() {
     expect(find.text("Editar filamento"), findsNothing);
   });
 
-  testWidgets("tara por mexer (só o preço): não pergunta nada", (tester) async {
+  testWidgets("tara por mexer (só o preço normal): não pergunta nada", (tester) async {
     final repo = await _open(tester);
-    await _type(tester, "Preço pago", "22");
+    await _type(tester, "Preço normal", "22");
     await _save(tester);
 
     expect(find.textContaining("Usar "), findsNothing);
-    expect(repo.items.firstWhere((f) => f.id == 1).paidPrice, 22);
+    expect(repo.items.firstWhere((f) => f.id == 1).listPrice, 22);
     expect(find.text("Editar filamento"), findsNothing);
   });
 

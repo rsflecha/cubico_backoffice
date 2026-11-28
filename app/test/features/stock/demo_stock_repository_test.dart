@@ -29,6 +29,18 @@ void main() {
     expect(moves.first.grams, 2000);
   });
 
+  test("a compra escreve o preço no filamento; editar a ficha não o muda", () async {
+    final filaments = DemoFilamentRepository();
+    final r = DemoStockRepository(filaments);
+    await r.addPurchase(1, spools: 2, paidPrice: 20, shippingShare: 3);
+    var f = (await filaments.fetchAll()).firstWhere((x) => x.id == 1);
+    expect([f.paidPrice, f.shippingCost, f.spoolsInOrder], [20, 3, 2]);
+
+    await filaments.update(f.copyWith(paidPrice: 1, shippingCost: 9, spoolsInOrder: 7, emptySpoolG: 200));
+    f = (await filaments.fetchAll()).firstWhere((x) => x.id == 1);
+    expect([f.paidPrice, f.shippingCost, f.spoolsInOrder, f.emptySpoolG], [20, 3, 2, 200]);
+  });
+
   test("um acerto com 1 rolo fechado deixa o stock em 1000 g", () async {
     final r = make();
     await r.addPurchase(1, spools: 2, paidPrice: 20, shippingShare: 3);

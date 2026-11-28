@@ -5,6 +5,8 @@ import 'package:cubico_backoffice/features/costs/domain/cost_calculator.dart';
 import 'package:cubico_backoffice/features/costs/domain/filament.dart';
 import 'package:cubico_backoffice/features/costs/domain/same_brand.dart';
 import 'package:cubico_backoffice/features/costs/presentation/costs_providers.dart';
+import 'package:cubico_backoffice/features/purchases/domain/last_purchase.dart';
+import 'package:cubico_backoffice/features/purchases/presentation/purchases_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -39,6 +41,9 @@ class _FilamentsTabState extends ConsumerState<FilamentsTab> {
   @override
   Widget build(BuildContext context) {
     final filaments = ref.watch(filamentsProvider);
+    // de que compra vem o preço de cada filamento (enquanto as compras não chegam, nada se mostra)
+    final purchases = ref.watch(supplierPurchasesProvider).value;
+    final lastPurchase = purchases == null ? null : lastPurchaseDates(purchases);
 
     return filaments.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -73,8 +78,9 @@ class _FilamentsTabState extends ConsumerState<FilamentsTab> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    "A app usa sempre o preço que pagaste, mais a parte dos portes de cada rolo. "
-                    "O preço normal fica como referência, para veres quanto poupaste.",
+                    "O preço pago e os portes vêm da compra mais recente de cada filamento "
+                    "(Compras a fornecedores); para os mudar, corrige a compra. "
+                    "Um filamento ainda sem compras conta pelo preço normal.",
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   // NOVO: o formulário, quando está aberto
@@ -93,7 +99,7 @@ class _FilamentsTabState extends ConsumerState<FilamentsTab> {
                       child: Text("Ainda não há filamentos."),
                     )
                   else
-                    _table(list),
+                    _table(list, lastPurchase),
                 ],
               ),
             ),
@@ -103,12 +109,19 @@ class _FilamentsTabState extends ConsumerState<FilamentsTab> {
     );
   }
 
-  Widget _table(List<Filament> list) {
+  /// "compra de 20/11/2026" ou "sem compras"; null enquanto as compras não chegaram.
+  static String? _origin(Map<int, DateTime>? lastPurchase, Filament f) {
+    if (lastPurchase == null) return null;
+    final date = lastPurchase[f.id];
+    return date == null ? "sem compras" : "compra de ${dateText(date)}";
+  }
+
+  Widget _table(List<Filament> list, Map<int, DateTime>? lastPurchase) {
     const calc = CostCalculator();
 
     return LayoutBuilder(
       builder: (context, constraints) => constraints.maxWidth < 560
-          ? _list(list, calc)
+          ? _list(list, calc, lastPurchase)
           : SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: ConstrainedBox(
@@ -175,6 +188,13 @@ class _FilamentsTabState extends ConsumerState<FilamentsTab> {
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
+                                if (_origin(lastPurchase, f) case final origin?) ...[
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    origin,
+                                    style: Theme.of(context).textTheme.bodySmall,
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -207,7 +227,11 @@ class _FilamentsTabState extends ConsumerState<FilamentsTab> {
 
   /// No telemóvel, a tabela de 8 colunas não cabe: cada rolo é uma linha com
   /// o essencial (cor, tipo e marca, preço pago, portes) e o €/kg à direita.
-  Widget _list(List<Filament> list, CostCalculator calc) {
+  Widget _list(
+    List<Filament> list,
+    CostCalculator calc,
+    Map<int, DateTime>? lastPurchase,
+  ) {
     final small = Theme.of(context).textTheme.bodySmall;
     return Column(
       children: [
@@ -239,6 +263,8 @@ class _FilamentsTabState extends ConsumerState<FilamentsTab> {
                     "· portes ${euro(f.shippingCost / f.spoolsInOrder)}",
                     style: small,
                   ),
+                if (_origin(lastPurchase, f) case final origin?)
+                  Text("· $origin", style: small),
               ],
             ),
             trailing: Text(
@@ -293,15 +319,8 @@ class _FilamentFormState extends ConsumerState<_FilamentForm> {
   late final _listPrice = TextEditingController(
     text: widget.initial == null ? "" : decimalField(widget.initial!.listPrice),
   );
-  late final _paidPrice = TextEditingController(
-    text: widget.initial == null ? "" : decimalField(widget.initial!.paidPrice),
-  );
-  late final _shipping = TextEditingController(
-    text: decimalField(widget.initial?.shippingCost ?? 0),
-  );
-  late final _spools = TextEditingController(
-    text: "${widget.initial?.spoolsInOrder ?? 1}",
-  );
+  // O preço pago, os portes e os rolos da encomenda não estão no formulário:
+  // vêm das compras a fornecedores (e a API ignora-os ao editar).
 
   var _saving = false;
 
@@ -315,9 +334,6 @@ class _FilamentFormState extends ConsumerState<_FilamentForm> {
       _weight,
       _emptySpool,
       _listPrice,
-      _paidPrice,
-      _shipping,
-      _spools,
     ]) {
       c.dispose();
     }
@@ -328,9 +344,8 @@ class _FilamentFormState extends ConsumerState<_FilamentForm> {
   Filament _draft() {
     final brand = _brand.text.trim();
     final hex = _colorHex.text.trim();
-    final paid = parseDecimal(_paidPrice.text);
     final list = parseDecimal(_listPrice.text);
-    final spools = parseDecimal(_spools.text).round();
+    final initial = widget.initial;
 
     return Filament(
       id: widget.initial?.id ?? 0,
@@ -340,12 +355,11 @@ class _FilamentFormState extends ConsumerState<_FilamentForm> {
       colorHex: hex.isEmpty ? null : hex,
       spoolWeightG: parseDecimal(_weight.text).round(),
       emptySpoolG: parseDecimal(_emptySpool.text).round(), // vazio = 0
-      listPrice: list > 0
-          ? list
-          : paid, // sem preço normal, conta como sem desconto
-      paidPrice: paid,
-      shippingCost: parseDecimal(_shipping.text),
-      spoolsInOrder: spools < 1 ? 1 : spools,
+      listPrice: list,
+      // editar: ficam os da última compra; novo: conta pelo preço normal até à primeira compra
+      paidPrice: initial?.paidPrice ?? list,
+      shippingCost: initial?.shippingCost ?? 0,
+      spoolsInOrder: initial?.spoolsInOrder ?? 1,
       // os campos que o formulário não mostra ficam como estavam
       minStockG: widget.initial?.minStockG ?? 250,
       isActive: widget.initial?.isActive ?? true,
@@ -358,7 +372,7 @@ class _FilamentFormState extends ConsumerState<_FilamentForm> {
     if (d.colorName.isEmpty) return "Escreve o nome da cor.";
     if (d.spoolWeightG <= 0) return "O peso do rolo tem de ser maior do que 0.";
     if (d.emptySpoolG < 0) return "O carretel vazio não pode ser negativo.";
-    if (d.paidPrice <= 0) return "Escreve o preço que pagaste.";
+    if (d.listPrice <= 0) return "Escreve o preço normal do rolo.";
     return null;
   }
 
@@ -501,25 +515,7 @@ class _FilamentFormState extends ConsumerState<_FilamentForm> {
                 _listPrice,
                 "Preço normal",
                 "€",
-                hint: "O preço de tabela, sem promoção.",
-              );
-              final paidPrice = _number(
-                _paidPrice,
-                "Preço pago",
-                "€",
-                hint: "O que pagaste, com desconto.",
-              );
-              final shipping = _number(
-                _shipping,
-                "Portes da compra",
-                "€",
-                hint: "O total que pagaste de envio.",
-              );
-              final spools = _number(
-                _spools,
-                "Rolos nessa compra",
-                "",
-                hint: "Os portes são repartidos por todos.",
+                hint: "O preço de tabela, sem promoção. Sem compras, é o que conta.",
               );
 
               final List<List<Widget>> rows;
@@ -533,9 +529,6 @@ class _FilamentFormState extends ConsumerState<_FilamentForm> {
                   [weight],
                   [emptySpool],
                   [listPrice],
-                  [paidPrice],
-                  [shipping],
-                  [spools],
                 ];
               } else if (width < 900) {
                 // iPad: dois por linha
@@ -543,15 +536,13 @@ class _FilamentFormState extends ConsumerState<_FilamentForm> {
                   [material, brand],
                   [colorName, colorHex],
                   [weight, emptySpool],
-                  [listPrice, paidPrice],
-                  [shipping, spools],
+                  [listPrice],
                 ];
               } else {
-                // computador: como estava
+                // computador: quatro por linha
                 rows = [
                   [material, brand, colorName, colorHex],
-                  [weight, emptySpool, listPrice, paidPrice],
-                  [shipping, spools],
+                  [weight, emptySpool, listPrice],
                 ];
               }
 
