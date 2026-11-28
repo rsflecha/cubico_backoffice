@@ -171,8 +171,9 @@ para o cartão do Dashboard e o Stock mostrarem números.
   acerto **depois** da sua última compra; senão mostra «—» e «falta acertar N filamentos». Filamentos
   vendidos mas nunca comprados contam nas gramas vendidas e são avisados («N filamentos vendidos sem
   compra lançada»).
-- **Gramas vendidas** = todas as gramas da peça: as de `variant_filaments` e as da Cor 2
-  (`grams_color_2`), vezes a quantidade.
+- **Gramas vendidas** = todas as gramas da peça, vezes a quantidade: Σ `variant_filaments.grams`.
+  A Cor 2 (`grams_color_2`) **já está lá dentro** (`api/src/costs.php` tira-a ao filamento
+  principal); somá-la outra vez contava-a duas vezes. (Corrigido a 2026-11-28, ao escrever o plano.)
 - **Início do período** = a data da compra a fornecedor mais antiga; calcula-se na hora (nada fica
   gravado), por isso lançar uma compra mais antiga recua o período sozinho.
 - **Preço do filamento:** a compra mais recente por data, desempate pelo id mais alto. Se se apagar a
