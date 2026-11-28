@@ -100,14 +100,22 @@ abstract class Order with _$Order {
   double get profit => total - cost;
 
   /// Atrasada: o prazo de envio já passou e ainda não foi enviada.
-  bool get isOverdue {
+  bool get isOverdue => isOverdueAt(DateTime.now());
+
+  /// O mesmo, num momento escolhido (para os testes).
+  /// O prazo é um dia: enviar até ao fim desse dia ainda está a tempo.
+  /// Só fica atrasada a partir do dia seguinte (antes, contava a meia-noite
+  /// do próprio dia e a encomenda ficava vermelha o dia inteiro do prazo).
+  bool isOverdueAt(DateTime now) {
     final deadline = shipByDate;
     if (deadline == null) return false;
     final stillToShip =
         status == OrderStatus.pending ||
         status == OrderStatus.inProduction ||
         status == OrderStatus.ready;
-    return stillToShip && deadline.isBefore(DateTime.now());
+    final today = DateTime(now.year, now.month, now.day);
+    final dueDay = DateTime(deadline.year, deadline.month, deadline.day);
+    return stillToShip && dueDay.isBefore(today);
   }
 
   /// O passo seguinte no fluxo normal. null = já acabou (entregue) ou foi cancelada.

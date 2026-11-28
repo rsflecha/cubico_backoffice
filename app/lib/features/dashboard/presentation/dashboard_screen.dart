@@ -11,6 +11,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart';
 import 'package:cubico_backoffice/features/costs/domain/fixed_cost.dart';
 import 'package:cubico_backoffice/features/costs/presentation/costs_providers.dart';
+import 'package:cubico_backoffice/features/dashboard/domain/attention.dart';
 import 'package:cubico_backoffice/features/dashboard/presentation/investment_card.dart';
 
 class DashboardScreen extends ConsumerWidget {
@@ -55,7 +56,9 @@ class DashboardScreen extends ConsumerWidget {
           final double? netProfit = fixedCosts == null ? null : profit - fixedCosts;
           final pending = list.where((o) =>
           o.status == OrderStatus.pending || o.status == OrderStatus.inProduction).toList();
-          final overdue = list.where((o) => o.isOverdue).toList();
+          final overdue = list.where((o) => o.isOverdueAt(now)).toList();
+          // a lista de baixo: as por fazer e todas as atrasadas (também as prontas por enviar)
+          final attention = attentionOrders(list, now);
 
           final isPhone = MediaQuery.sizeOf(context).width < 600;
 
@@ -147,14 +150,14 @@ class DashboardScreen extends ConsumerWidget {
               const SizedBox(height: 24),
               Text("Precisam de atenção", style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
-              if (pending.isEmpty)
+              if (attention.isEmpty)
                 const Text("Nada por fazer. 🎉")
               else
                 Card(
                   child: Column(
                     children: [
-                      // as atrasadas primeiro, depois pelo prazo
-                      for (final o in [...pending]..sort(_byUrgency))
+                      // já vem ordenada: as atrasadas primeiro, depois pelo prazo
+                      for (final o in attention)
                         ListTile(
                           leading: Text(
                             "#${o.orderNumber}",
@@ -164,8 +167,8 @@ class DashboardScreen extends ConsumerWidget {
                           title: Text(o.customerName),
                           subtitle: Text(o.shipByDate == null
                               ? "Sem prazo"
-                              : o.isOverdue
-                              ? "Prazo ${shortDate(o.shipByDate!)} · atrasada"
+                              : o.isOverdueAt(now)
+                              ?"Prazo ${shortDate(o.shipByDate!)} · atrasada"
                               : "Prazo ${shortDate(o.shipByDate!)}"),
                           trailing: StatusBadge(o.status),
                           onTap: () => context.push("/orders/${o.id}"),
@@ -178,16 +181,6 @@ class DashboardScreen extends ConsumerWidget {
         },
       ),
     );
-  }
-
-  /// Ordena: atrasadas primeiro; depois o prazo mais próximo; sem prazo no fim.
-  static int _byUrgency(Order a, Order b) {
-    if (a.isOverdue != b.isOverdue) return a.isOverdue ? -1 : 1;
-    final da = a.shipByDate, db = b.shipByDate;
-    if (da == null && db == null) return 0;
-    if (da == null) return 1;
-    if (db == null) return -1;
-    return da.compareTo(db);
   }
 
   /// Um cartão com um número grande.
