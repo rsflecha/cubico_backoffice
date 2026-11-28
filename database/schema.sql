@@ -162,7 +162,10 @@ CREATE TABLE payment_methods (
 CREATE TABLE fixed_costs (
   id            SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
   name          VARCHAR(80) NOT NULL,           -- Alojamento cPanel, Etsy Plus…
-  monthly_value DECIMAL(10,2) NOT NULL
+  monthly_value DECIMAL(10,2) NOT NULL,
+  start_month   DATE NOT NULL,                  -- dia 1 do mês em que começa (migração 016)
+  end_month     DATE NULL,                      -- dia 1 do último mês; NULL = continua
+  dates_confirmed BOOLEAN NOT NULL DEFAULT FALSE -- FALSE = datas por confirmar pelo Rui
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ───────────── Catalogo ─────────────
@@ -384,6 +387,40 @@ CREATE TABLE print_failures (
   FOREIGN KEY (filament_id)  REFERENCES filaments(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- ───────────── Compras a fornecedores (migração 016) ─────────────
+-- Uma compra tem linhas (filamento, componente/embalagem, outro). As de filamento geram movimentos
+-- 'purchase' no livro do stock; as de componente somam a components.stock_qty.
+
+CREATE TABLE supplier_purchases (
+  id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  supplier      VARCHAR(80) NOT NULL,
+  purchase_date DATE NOT NULL,
+  shipping_cost DECIMAL(10,2) NOT NULL DEFAULT 0,        -- portes da compra toda
+  note          VARCHAR(255),
+  user_id       INT UNSIGNED NULL,
+  created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX (purchase_date),
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE supplier_purchase_lines (
+  id             INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  purchase_id    INT UNSIGNED NOT NULL,
+  kind           ENUM('filament','component','other') NOT NULL,
+  filament_id    SMALLINT UNSIGNED NULL,
+  component_id   SMALLINT UNSIGNED NULL,
+  description    VARCHAR(120),
+  quantity       SMALLINT UNSIGNED NOT NULL,
+  unit_price     DECIMAL(10,2) NOT NULL,                 -- por rolo / embalagem / unidade
+  shipping_share DECIMAL(10,2) NOT NULL DEFAULT 0,       -- parte dos portes da compra (proporcional ao valor)
+  grams          DECIMAL(10,2) NULL,                     -- filamento: quantidade × spool_weight_g do dia
+  units_added    INT NULL,                               -- componente: quantidade × units_per_pack do dia
+  FOREIGN KEY (purchase_id)  REFERENCES supplier_purchases(id) ON DELETE CASCADE,
+  FOREIGN KEY (filament_id)  REFERENCES filaments(id),
+  FOREIGN KEY (component_id) REFERENCES components(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- ───────────── Stock (migração 015) ─────────────
 -- Stock de um filamento = SUM(grams). Os movimentos nunca se editam nem se apagam.
 
@@ -400,6 +437,7 @@ CREATE TABLE filament_movements (
   print_job_id     INT UNSIGNED,
   print_failure_id INT UNSIGNED,
   reverses_id      INT UNSIGNED,                  -- o movimento que este anula
+  supplier_purchase_line_id INT UNSIGNED NULL,    -- a linha de compra que o gerou (migração 016)
   note             VARCHAR(255),
   user_id          INT UNSIGNED,                  -- quem fez (NULL = automático)
   created_at       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -408,6 +446,7 @@ CREATE TABLE filament_movements (
   FOREIGN KEY (print_job_id)     REFERENCES print_jobs(id) ON DELETE SET NULL,
   FOREIGN KEY (print_failure_id) REFERENCES print_failures(id) ON DELETE SET NULL,
   FOREIGN KEY (reverses_id)      REFERENCES filament_movements(id),
+  FOREIGN KEY (supplier_purchase_line_id) REFERENCES supplier_purchase_lines(id) ON DELETE SET NULL,
   FOREIGN KEY (user_id)          REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

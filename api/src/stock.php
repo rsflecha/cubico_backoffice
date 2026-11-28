@@ -96,54 +96,6 @@ function weighedTotal(int $closedSpools, int $spoolWeightG, array $openGrossG, i
     return round($total, 2);
 }
 
-/**
- * Compra de rolos: $paidPrice é o preço POR ROLO (como filaments.paid_price), $shippingCost os portes
- * da encomenda toda (a calculadora divide-os pelos rolos). Grava +rolos × peso do rolo e passa o preço da última compra para o filamento
- * (paid_price, shipping_cost, spools_in_order). Devolve o id do movimento.
- */
-function recordPurchase(int $filamentId, int $spools, float $paidPrice, float $shippingCost, ?int $userId): int
-{
-    if ($spools < 1 || $spools > 255) {
-        // 255 é o máximo de filaments.spools_in_order (TINYINT UNSIGNED).
-        throw new InvalidArgumentException('O número de rolos tem de estar entre 1 e 255.');
-    }
-    if ($paidPrice <= 0) {
-        throw new InvalidArgumentException('O preço por rolo tem de ser maior que zero.');
-    }
-    if ($shippingCost < 0) {
-        throw new InvalidArgumentException('Os portes não podem ser negativos.');
-    }
-
-    return stockInTransaction(function (PDO $pdo) use ($filamentId, $spools, $paidPrice, $shippingCost, $userId): int {
-        $st = $pdo->prepare('SELECT spool_weight_g FROM filaments WHERE id = ? FOR UPDATE');
-        $st->execute([$filamentId]);
-        $weight = $st->fetchColumn();
-        if ($weight === false) {
-            throw new InvalidArgumentException('Esse filamento não existe.');
-        }
-
-        $pdo->prepare(
-            "INSERT INTO filament_movements
-               (filament_id, movement_type, grams, spools, paid_price, shipping_cost, user_id)
-             VALUES (?, 'purchase', ?, ?, ?, ?, ?)"
-        )->execute([
-            $filamentId,
-            round($spools * (int) $weight, 2),
-            $spools,
-            round($paidPrice, 2),
-            round($shippingCost, 2),
-            $userId,
-        ]);
-        $id = (int) $pdo->lastInsertId();
-
-        // O preço da última compra passa a ser o do filamento (a calculadora de custo usa estes campos).
-        $pdo->prepare('UPDATE filaments SET paid_price = ?, shipping_cost = ?, spools_in_order = ? WHERE id = ?')
-            ->execute([round($paidPrice, 2), round($shippingCost, 2), $spools, $filamentId]);
-
-        return $id;
-    });
-}
-
 /** Mostra gramas sem zeros a mais: 712.0 vira "712", 712.5 vira "712.5". */
 function stockGramsText(float $g): string
 {

@@ -76,30 +76,10 @@ $app->get('/api/filaments/{id}/movements', function (Request $request, Response 
     return json($response, filamentMovements($id, $isAdmin));
 })->add($requireAuth);
 
-// POST /api/filaments/{id}/purchases → comprar rolos (só administrador)
+// POST /api/filaments/{id}/purchases → já não existe: as compras registam-se em "Compras a fornecedores"
+// (src/supplier_purchases.php). Fica a responder 410 para quem ainda use a rota antiga.
 $app->post('/api/filaments/{id}/purchases', function (Request $request, Response $response, array $args) {
-    $id = (int) $args['id'];
-    $body = body($request);
-
-    $spools = stockInt($body['spools'] ?? null);
-    if ($spools === null) {
-        return fail($response, 'O número de rolos tem de ser um número inteiro.', 422);
-    }
-    $paid = stockNumber($body['paid_price'] ?? null);
-    $shipping = stockNumber($body['shipping_cost'] ?? 0);
-    if ($paid === null || $shipping === null) {
-        return fail($response, 'O preço e os portes têm de ser números.', 422);
-    }
-    if (!stockFilamentExists($id)) {
-        return fail($response, 'Esse filamento não existe.', 404);
-    }
-
-    try {
-        $movementId = recordPurchase($id, $spools, $paid, $shipping, $request->getAttribute('userId'));
-    } catch (InvalidArgumentException $e) {
-        return fail($response, $e->getMessage(), 422);
-    }
-    return stockCreated($response, $id, $movementId);
+    return fail($response, 'As compras registam-se agora em Custos e preços → Compras a fornecedores.', 410);
 })->add($requireAdmin)->add($requireAuth);
 
 // POST /api/filaments/{id}/adjustments → acerto por pesagem (só administrador)

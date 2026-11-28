@@ -18,6 +18,7 @@ Dotenv\Dotenv::createImmutable(__DIR__ . '/..')->load();
 require __DIR__ . '/../src/db.php';
 require __DIR__ . '/../src/helpers.php';
 require __DIR__ . '/../src/stock.php';
+require __DIR__ . '/../src/supplier_purchases.php';
 require __DIR__ . '/../src/costs.php';
 
 $failures = 0;
@@ -32,6 +33,14 @@ function check(string $name, bool $ok, mixed $got = null): void
     }
     $failures++;
     echo "FAIL  $name  (obtido: " . json_encode($got) . ")\n";
+}
+
+/** Dados de uma compra de rolos de um só filamento (a compra a fornecedores que substituiu recordPurchase). */
+function rollsPurchase(int $filamentId, int $spools, float $price, float $shipping): array
+{
+    return ['supplier' => 'Teste', 'purchase_date' => date('Y-m-d'), 'shipping_cost' => $shipping, 'note' => null,
+        'lines' => [['id' => null, 'kind' => 'filament', 'filament_id' => $filamentId, 'component_id' => null,
+            'description' => null, 'quantity' => $spools, 'unit_price' => $price]]];
 }
 
 /** Chama $fn e devolve a mensagem da InvalidArgumentException, ou null se não lançou. */
@@ -62,7 +71,7 @@ try {
     check('sem movimentos: stock 0.0', $s === 0.0, $s);
 
     // Compra
-    $id = recordPurchase($filamentId, 2, 15.00, 4.90, null);
+    $id = createSupplierPurchase(rollsPurchase($filamentId, 2, 15.00, 4.90), null);
     $s = filamentStock($filamentId);
     check('compra de 2 rolos: stock 2000.0', $s === 2000.0, $s);
     $f = $pdo->query("SELECT paid_price, shipping_cost, spools_in_order FROM filaments WHERE id = $filamentId")->fetch();
@@ -71,18 +80,18 @@ try {
         (float) $f['paid_price'] === 15.0 && (float) $f['shipping_cost'] === 4.9 && (int) $f['spools_in_order'] === 2,
         $f
     );
-    check('recordPurchase devolve o id', $id > 0, $id);
+    check('createSupplierPurchase devolve o id', $id > 0, $id);
     check(
         'compra com 0 rolos recusada',
-        thrownMessage(fn() => recordPurchase($filamentId, 0, 15.0, 0.0, null)) !== null
+        thrownMessage(fn() => createSupplierPurchase(rollsPurchase($filamentId, 0, 15.0, 0.0), null)) !== null
     );
     check(
         'compra com 256 rolos recusada (máximo 255)',
-        thrownMessage(fn() => recordPurchase($filamentId, 256, 15.0, 0.0, null)) !== null
+        thrownMessage(fn() => createSupplierPurchase(rollsPurchase($filamentId, 256, 15.0, 0.0), null)) !== null
     );
     check(
         'compra com preço negativo recusada',
-        thrownMessage(fn() => recordPurchase($filamentId, 1, -1.0, 0.0, null)) !== null
+        thrownMessage(fn() => createSupplierPurchase(rollsPurchase($filamentId, 1, -1.0, 0.0), null)) !== null
     );
 
     // O preço da compra é POR ROLO: o €/kg é o mesmo que o de um filamento posto à mão a 15 €/rolo.
@@ -101,7 +110,7 @@ try {
         [filamentPricePerKg($afterPurchase), filamentPricePerKg($byHand)]
     );
     $before = (int) $pdo->query("SELECT COUNT(*) FROM filament_movements WHERE filament_id = $filamentId")->fetchColumn();
-    $m = thrownMessage(fn() => recordPurchase($filamentId, 1, 0.0, 0.0, null));
+    $m = thrownMessage(fn() => createSupplierPurchase(rollsPurchase($filamentId, 1, 0.0, 0.0), null));
     $after = (int) $pdo->query("SELECT COUNT(*) FROM filament_movements WHERE filament_id = $filamentId")->fetchColumn();
     check('compra com preço 0 recusada, sem gravar nada', $m !== null && str_contains($m, 'maior que zero') && $before === $after, [$m, $before, $after]);
 

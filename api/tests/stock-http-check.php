@@ -20,6 +20,7 @@ Dotenv\Dotenv::createImmutable(__DIR__ . '/..')->load();
 require __DIR__ . '/../src/db.php';
 require __DIR__ . '/../src/helpers.php';
 require __DIR__ . '/../src/stock.php';
+require __DIR__ . '/../src/supplier_purchases.php';
 
 $failures = 0;
 
@@ -57,6 +58,7 @@ $admin = $pdo->query("SELECT * FROM users WHERE role = 'admin' AND is_active = 1
 $adminToken = makeToken($admin);
 
 $filamentId = (int) $pdo->query('SELECT id FROM filaments WHERE is_active = 1 ORDER BY id LIMIT 1')->fetchColumn();
+$maxPurchase = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM supplier_purchases')->fetchColumn();
 $maxMovement = (int) $pdo->query('SELECT COALESCE(MAX(id), 0) FROM filament_movements')->fetchColumn();
 $before = $pdo->query("SELECT empty_spool_g, paid_price, shipping_cost, spools_in_order FROM filaments WHERE id = $filamentId")->fetch();
 
@@ -65,13 +67,15 @@ try {
     // Fica à parte: se rebentar com outra coisa, conta como falha mas não impede os casos das rotas.
     $threw = null;
     try {
-        recordPurchase($filamentId, 256, 15.0, 0.0, null);
+        createSupplierPurchase(['supplier' => 'Teste', 'purchase_date' => date('Y-m-d'), 'shipping_cost' => 0, 'note' => null,
+            'lines' => [['id' => null, 'kind' => 'filament', 'filament_id' => $filamentId, 'component_id' => null,
+                'description' => null, 'quantity' => 256, 'unit_price' => 15.0]]], null);
     } catch (InvalidArgumentException $e) {
         $threw = 'InvalidArgumentException';
     } catch (Throwable $e) {
         $threw = get_class($e) . ': ' . $e->getMessage();
     }
-    check('recordPurchase com 256 rolos recusada', $threw === 'InvalidArgumentException', $threw);
+    check('compra de 256 rolos recusada (função)', $threw === 'InvalidArgumentException', $threw);
 
     $pdo->prepare('UPDATE filaments SET empty_spool_g = 250 WHERE id = ?')->execute([$filamentId]);
 
@@ -82,29 +86,25 @@ try {
     $staffId = (int) $pdo->lastInsertId();
     $staffToken = makeToken($pdo->query("SELECT * FROM users WHERE id = $staffId")->fetch());
 
-    // Compras
-    [$c, , $j] = call('POST', "/filaments/$filamentId/purchases", ['spools' => 1, 'paid_price' => 15, 'shipping_cost' => 0], $adminToken);
-    check('admin compra 1 rolo: 201', $c === 201 && ($j['movement_type'] ?? '') === 'purchase', [$c, $j]);
-    [$c] = call('POST', "/filaments/$filamentId/purchases", ['spools' => 1, 'paid_price' => 15, 'shipping_cost' => 0], $staffToken);
+    // Compras: a rota antiga já não existe (as compras são a fornecedores); responde 410 ao administrador.
+    $oldBody = ['spools' => 1, 'paid_price' => 15, 'shipping_cost' => 0];
+    [$c, , $j] = call('POST', "/filaments/$filamentId/purchases", $oldBody, $adminToken);
+    check('admin compra pela rota antiga: 410 com mensagem', $c === 410 && str_contains((string) ($j['error'] ?? ''), 'Compras a fornecedores'), [$c, $j]);
+    [$c] = call('POST', "/filaments/$filamentId/purchases", $oldBody, $staffToken);
     check('colaborador compra: 403', $c === 403, $c);
+    [$c] = call('POST', "/filaments/$filamentId/purchases", ['spools' => 0, 'paid_price' => -1, 'shipping_cost' => 0], $adminToken);
+    check('corpo inválido pela rota antiga: também 410', $c === 410, $c);
+    [$c] = call('POST', '/filaments/999999/purchases', $oldBody, $adminToken);
+    check('filamento que não existe pela rota antiga: também 410', $c === 410, $c);
+    [$c, $raw] = call('GET', "/filaments/$filamentId/movements", null, $adminToken);
+    check('a rota antiga não gravou nenhum movimento de compra', $c === 200 && !str_contains($raw, '"purchase"'), $c);
     [$c] = call('POST', "/filaments/$filamentId/adjustments", ['closed_spools' => 0, 'open_gross_g' => []], $staffToken);
     check('colaborador acerta: 403', $c === 403, $c);
-    [$c] = call('POST', "/filaments/$filamentId/purchases", ['spools' => 0, 'paid_price' => 15, 'shipping_cost' => 0], $adminToken);
-    check('0 rolos: 422', $c === 422, $c);
-    [$c] = call('POST', "/filaments/$filamentId/purchases", ['spools' => 256, 'paid_price' => 15, 'shipping_cost' => 0], $adminToken);
-    check('256 rolos: 422', $c === 422, $c);
-    [$c] = call('POST', "/filaments/$filamentId/purchases", ['spools' => 1, 'paid_price' => -1, 'shipping_cost' => 0], $adminToken);
-    check('preço negativo: 422', $c === 422, $c);
-    [$c] = call('POST', "/filaments/$filamentId/purchases", ['spools' => 1, 'paid_price' => 0, 'shipping_cost' => 0], $adminToken);
-    check('preço 0: 422', $c === 422, $c);
-    [$c, , $j] = call('POST', "/filaments/$filamentId/purchases", ['spools' => 'abc', 'paid_price' => 15, 'shipping_cost' => 0], $adminToken);
-    check('rolos "abc": 422 com mensagem', $c === 422 && !empty($j['error']), [$c, $j]);
-    [$c] = call('POST', "/filaments/$filamentId/purchases", ['spools' => 1, 'paid_price' => 'xyz', 'shipping_cost' => 0], $adminToken);
-    check('preço "xyz": 422', $c === 422, $c);
-    [$c] = call('POST', "/filaments/$filamentId/purchases", ['spools' => 1.5, 'paid_price' => 15, 'shipping_cost' => 0], $adminToken);
-    check('1,5 rolos: 422', $c === 422, $c);
-    [$c] = call('POST', '/filaments/999999/purchases', ['spools' => 1, 'paid_price' => 15, 'shipping_cost' => 0], $adminToken);
-    check('compra num filamento que não existe: 404', $c === 404, $c);
+
+    // Uma compra a fornecedores (pela função) para o histórico ter preços; a limpeza apaga-a no fim.
+    createSupplierPurchase(['supplier' => 'Teste http', 'purchase_date' => date('Y-m-d'), 'shipping_cost' => 0, 'note' => null,
+        'lines' => [['id' => null, 'kind' => 'filament', 'filament_id' => $filamentId, 'component_id' => null,
+            'description' => null, 'quantity' => 1, 'unit_price' => 15.0]]], null);
 
     // Histórico
     [$c, $raw] = call('GET', "/filaments/$filamentId/movements", null, $staffToken);
@@ -149,6 +149,7 @@ try {
 } finally {
     // Só a limpeza do teste, na base do PC: a API em si nunca apaga movimentos.
     $pdo->prepare('DELETE FROM filament_movements WHERE id > ?')->execute([$maxMovement]);
+    $pdo->prepare('DELETE FROM supplier_purchases WHERE id > ?')->execute([$maxPurchase]);
     $pdo->prepare('UPDATE filaments SET empty_spool_g = ?, paid_price = ?, shipping_cost = ?, spools_in_order = ? WHERE id = ?')
         ->execute([$before['empty_spool_g'], $before['paid_price'], $before['shipping_cost'], $before['spools_in_order'], $filamentId]);
     $pdo->prepare("DELETE FROM users WHERE email = 'stock-check@local.test'")->execute();
