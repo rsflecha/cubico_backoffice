@@ -3,8 +3,8 @@ import 'package:cubico_backoffice/features/costs/domain/fixed_cost_repository.da
 
 class DemoFixedCostRepository implements FixedCostRepository {
   final List<FixedCost> _items = [
-    const FixedCost(id: 1, name: "Etsy Plus", monthlyValue: 8.92),
-    const FixedCost(id: 2, name: "Claude Pro", monthlyValue: 18),
+    FixedCost(id: 1, name: "Etsy Plus", monthlyValue: 8.92, startMonth: DateTime(2025, 12), datesConfirmed: true),
+    FixedCost(id: 2, name: "Claude Pro", monthlyValue: 18, startMonth: DateTime(2026, 1)),
   ];
   int _nextId = 10;
 

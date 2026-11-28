@@ -23,21 +23,6 @@ class ApiStockRepository implements StockRepository {
       });
 
   @override
-  Future<FilamentMovement> recordPurchase(
-    int filamentId, {
-    required int spools,
-    required double paidPrice,
-    required double shippingCost,
-  }) =>
-      apiCall(() async {
-        final response = await _dio.post<Map<String, dynamic>>(
-          "/filaments/$filamentId/purchases",
-          data: {"spools": spools, "paid_price": paidPrice, "shipping_cost": shippingCost},
-        );
-        return FilamentMovement.fromJson(response.data!);
-      });
-
-  @override
   Future<FilamentMovement> recordAdjustment(
     int filamentId, {
     required int closedSpools,

@@ -15,7 +15,11 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$FixedCost {
 
- int get id; String get name; double get monthlyValue;
+ int get id; String get name; double get monthlyValue;// € por mês
+// primeiro mês em que se paga (dia 1)
+@JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson) DateTime get startMonth;// último mês em que se paga (dia 1); null = ainda se paga
+@JsonKey(fromJson: dateOnlyFromJsonOrNull, toJson: dateOnlyToJsonOrNull) DateTime? get endMonth;// false enquanto o Rui não confirmou as datas
+ bool get datesConfirmed;
 /// Create a copy of FixedCost
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +32,16 @@ $FixedCostCopyWith<FixedCost> get copyWith => _$FixedCostCopyWithImpl<FixedCost>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is FixedCost&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.monthlyValue, monthlyValue) || other.monthlyValue == monthlyValue));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is FixedCost&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.monthlyValue, monthlyValue) || other.monthlyValue == monthlyValue)&&(identical(other.startMonth, startMonth) || other.startMonth == startMonth)&&(identical(other.endMonth, endMonth) || other.endMonth == endMonth)&&(identical(other.datesConfirmed, datesConfirmed) || other.datesConfirmed == datesConfirmed));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,monthlyValue);
+int get hashCode => Object.hash(runtimeType,id,name,monthlyValue,startMonth,endMonth,datesConfirmed);
 
 @override
 String toString() {
-  return 'FixedCost(id: $id, name: $name, monthlyValue: $monthlyValue)';
+  return 'FixedCost(id: $id, name: $name, monthlyValue: $monthlyValue, startMonth: $startMonth, endMonth: $endMonth, datesConfirmed: $datesConfirmed)';
 }
 
 
@@ -48,7 +52,7 @@ abstract mixin class $FixedCostCopyWith<$Res>  {
   factory $FixedCostCopyWith(FixedCost value, $Res Function(FixedCost) _then) = _$FixedCostCopyWithImpl;
 @useResult
 $Res call({
- int id, String name, double monthlyValue
+ int id, String name, double monthlyValue,@JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson) DateTime startMonth,@JsonKey(fromJson: dateOnlyFromJsonOrNull, toJson: dateOnlyToJsonOrNull) DateTime? endMonth, bool datesConfirmed
 });
 
 
@@ -65,12 +69,15 @@ class _$FixedCostCopyWithImpl<$Res>
 
 /// Create a copy of FixedCost
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? monthlyValue = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? monthlyValue = null,Object? startMonth = null,Object? endMonth = freezed,Object? datesConfirmed = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,monthlyValue: null == monthlyValue ? _self.monthlyValue : monthlyValue // ignore: cast_nullable_to_non_nullable
-as double,
+as double,startMonth: null == startMonth ? _self.startMonth : startMonth // ignore: cast_nullable_to_non_nullable
+as DateTime,endMonth: freezed == endMonth ? _self.endMonth : endMonth // ignore: cast_nullable_to_non_nullable
+as DateTime?,datesConfirmed: null == datesConfirmed ? _self.datesConfirmed : datesConfirmed // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -155,10 +162,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  double monthlyValue)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  double monthlyValue, @JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson)  DateTime startMonth, @JsonKey(fromJson: dateOnlyFromJsonOrNull, toJson: dateOnlyToJsonOrNull)  DateTime? endMonth,  bool datesConfirmed)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _FixedCost() when $default != null:
-return $default(_that.id,_that.name,_that.monthlyValue);case _:
+return $default(_that.id,_that.name,_that.monthlyValue,_that.startMonth,_that.endMonth,_that.datesConfirmed);case _:
   return orElse();
 
 }
@@ -176,10 +183,10 @@ return $default(_that.id,_that.name,_that.monthlyValue);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  double monthlyValue)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  double monthlyValue, @JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson)  DateTime startMonth, @JsonKey(fromJson: dateOnlyFromJsonOrNull, toJson: dateOnlyToJsonOrNull)  DateTime? endMonth,  bool datesConfirmed)  $default,) {final _that = this;
 switch (_that) {
 case _FixedCost():
-return $default(_that.id,_that.name,_that.monthlyValue);case _:
+return $default(_that.id,_that.name,_that.monthlyValue,_that.startMonth,_that.endMonth,_that.datesConfirmed);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -196,10 +203,10 @@ return $default(_that.id,_that.name,_that.monthlyValue);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  double monthlyValue)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  double monthlyValue, @JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson)  DateTime startMonth, @JsonKey(fromJson: dateOnlyFromJsonOrNull, toJson: dateOnlyToJsonOrNull)  DateTime? endMonth,  bool datesConfirmed)?  $default,) {final _that = this;
 switch (_that) {
 case _FixedCost() when $default != null:
-return $default(_that.id,_that.name,_that.monthlyValue);case _:
+return $default(_that.id,_that.name,_that.monthlyValue,_that.startMonth,_that.endMonth,_that.datesConfirmed);case _:
   return null;
 
 }
@@ -210,13 +217,20 @@ return $default(_that.id,_that.name,_that.monthlyValue);case _:
 /// @nodoc
 @JsonSerializable()
 
-class _FixedCost implements FixedCost {
-  const _FixedCost({required this.id, required this.name, required this.monthlyValue});
+class _FixedCost extends FixedCost {
+  const _FixedCost({required this.id, required this.name, required this.monthlyValue, @JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson) required this.startMonth, @JsonKey(fromJson: dateOnlyFromJsonOrNull, toJson: dateOnlyToJsonOrNull) this.endMonth, this.datesConfirmed = false}): super._();
   factory _FixedCost.fromJson(Map<String, dynamic> json) => _$FixedCostFromJson(json);
 
 @override final  int id;
 @override final  String name;
 @override final  double monthlyValue;
+// € por mês
+// primeiro mês em que se paga (dia 1)
+@override@JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson) final  DateTime startMonth;
+// último mês em que se paga (dia 1); null = ainda se paga
+@override@JsonKey(fromJson: dateOnlyFromJsonOrNull, toJson: dateOnlyToJsonOrNull) final  DateTime? endMonth;
+// false enquanto o Rui não confirmou as datas
+@override@JsonKey() final  bool datesConfirmed;
 
 /// Create a copy of FixedCost
 /// with the given fields replaced by the non-null parameter values.
@@ -231,16 +245,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FixedCost&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.monthlyValue, monthlyValue) || other.monthlyValue == monthlyValue));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _FixedCost&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.monthlyValue, monthlyValue) || other.monthlyValue == monthlyValue)&&(identical(other.startMonth, startMonth) || other.startMonth == startMonth)&&(identical(other.endMonth, endMonth) || other.endMonth == endMonth)&&(identical(other.datesConfirmed, datesConfirmed) || other.datesConfirmed == datesConfirmed));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,monthlyValue);
+int get hashCode => Object.hash(runtimeType,id,name,monthlyValue,startMonth,endMonth,datesConfirmed);
 
 @override
 String toString() {
-  return 'FixedCost(id: $id, name: $name, monthlyValue: $monthlyValue)';
+  return 'FixedCost(id: $id, name: $name, monthlyValue: $monthlyValue, startMonth: $startMonth, endMonth: $endMonth, datesConfirmed: $datesConfirmed)';
 }
 
 
@@ -251,7 +265,7 @@ abstract mixin class _$FixedCostCopyWith<$Res> implements $FixedCostCopyWith<$Re
   factory _$FixedCostCopyWith(_FixedCost value, $Res Function(_FixedCost) _then) = __$FixedCostCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name, double monthlyValue
+ int id, String name, double monthlyValue,@JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson) DateTime startMonth,@JsonKey(fromJson: dateOnlyFromJsonOrNull, toJson: dateOnlyToJsonOrNull) DateTime? endMonth, bool datesConfirmed
 });
 
 
@@ -268,12 +282,15 @@ class __$FixedCostCopyWithImpl<$Res>
 
 /// Create a copy of FixedCost
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? monthlyValue = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? monthlyValue = null,Object? startMonth = null,Object? endMonth = freezed,Object? datesConfirmed = null,}) {
   return _then(_FixedCost(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,monthlyValue: null == monthlyValue ? _self.monthlyValue : monthlyValue // ignore: cast_nullable_to_non_nullable
-as double,
+as double,startMonth: null == startMonth ? _self.startMonth : startMonth // ignore: cast_nullable_to_non_nullable
+as DateTime,endMonth: freezed == endMonth ? _self.endMonth : endMonth // ignore: cast_nullable_to_non_nullable
+as DateTime?,datesConfirmed: null == datesConfirmed ? _self.datesConfirmed : datesConfirmed // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

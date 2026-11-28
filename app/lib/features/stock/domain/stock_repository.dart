@@ -8,14 +8,6 @@ abstract interface class StockRepository {
   /// O histórico de um filamento, do mais recente para o mais antigo.
   Future<List<FilamentMovement>> fetchMovements(int filamentId);
 
-  /// Regista uma compra de rolos fechados.
-  Future<FilamentMovement> recordPurchase(
-    int filamentId, {
-    required int spools,
-    required double paidPrice,
-    required double shippingCost,
-  });
-
   /// Acerta o stock pelo que se pesou: rolos fechados + peso bruto de cada rolo aberto.
   Future<FilamentMovement> recordAdjustment(
     int filamentId, {

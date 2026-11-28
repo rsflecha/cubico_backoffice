@@ -1,12 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:cubico_backoffice/core/colors.dart';
-import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart';
 import 'package:cubico_backoffice/features/costs/domain/filament.dart';
 import 'package:cubico_backoffice/features/costs/presentation/costs_providers.dart';
 import 'package:cubico_backoffice/features/stock/domain/filament_stock.dart';
 import 'package:cubico_backoffice/features/stock/presentation/stock_providers.dart';
-import 'package:cubico_backoffice/features/stock/presentation/widgets/purchase_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,24 +26,10 @@ class StockScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final stock = ref.watch(filamentStockProvider);
     final filaments = ref.watch(filamentsProvider);
-    final isAdmin = ref.watch(sessionProvider)?.isAdmin ?? false;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text("Stock"),
-        actions: [
-          if (isAdmin)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: FilledButton.icon(
-                onPressed: filaments.hasValue && filaments.requireValue.isNotEmpty
-                    ? () => showPurchaseDialog(context, filaments: filaments.requireValue)
-                    : null,
-                icon: const Icon(Icons.add),
-                label: const Text("Registar compra"),
-              ),
-            ),
-        ],
       ),
       body: stock.when(
         loading: () => const Center(child: CircularProgressIndicator()),

@@ -6,19 +6,24 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   inactiveRule();
+  reversalRule();
   DemoStockRepository make() => DemoStockRepository(DemoFilamentRepository());
 
   Future<double> stockOf(DemoStockRepository r, int id) async =>
       (await r.fetchStock()).firstWhere((s) => s.filamentId == id).stockG;
 
-  test("começa com 1 rolo por filamento", () async {
-    expect(await stockOf(make(), 1), 1000);
+  test("começa vazio: só os filamentos com movimentos aparecem", () async {
+    final r = make();
+    expect(await r.fetchStock(), isEmpty);
+    await r.addPurchase(1, spools: 1, paidPrice: 13.43, shippingShare: 0);
+    expect(await stockOf(r, 1), 1000);
+    expect((await r.fetchStock()).length, 1);
   });
 
   test("uma compra de 2 rolos sobe o stock 2000 g e aparece primeiro", () async {
     final r = make();
-    await r.recordPurchase(1, spools: 2, paidPrice: 20, shippingCost: 3);
-    expect(await stockOf(r, 1), 3000);
+    await r.addPurchase(1, spools: 2, paidPrice: 20, shippingShare: 3);
+    expect(await stockOf(r, 1), 2000);
     final moves = await r.fetchMovements(1);
     expect(moves.first.type, MovementType.purchase);
     expect(moves.first.grams, 2000);
@@ -26,10 +31,10 @@ void main() {
 
   test("um acerto com 1 rolo fechado deixa o stock em 1000 g", () async {
     final r = make();
-    await r.recordPurchase(1, spools: 2, paidPrice: 20, shippingCost: 3);
+    await r.addPurchase(1, spools: 2, paidPrice: 20, shippingShare: 3);
     final m = await r.recordAdjustment(1, closedSpools: 1, openGrossG: []);
     expect(m.type, MovementType.adjustment);
-    expect(m.grams, -2000);
+    expect(m.grams, -1000);
     expect(await stockOf(r, 1), 1000);
   });
 
@@ -70,7 +75,20 @@ class _WithInactive extends DemoFilamentRepository {
 void inactiveRule() {
   test("filamento inativo não tem linha de stock (como na API)", () async {
     final r = DemoStockRepository(_WithInactive());
+    for (final id in [1, 2, 3]) {
+      await r.addPurchase(id, spools: 1, paidPrice: 10, shippingShare: 0);
+    }
     final ids = (await r.fetchStock()).map((s) => s.filamentId).toList();
     expect(ids, [1, 3]);
+  });
+}
+
+void reversalRule() {
+  test("estornar o movimento de uma compra devolve o stock", () async {
+    final r = DemoStockRepository(DemoFilamentRepository());
+    final m = await r.addPurchase(1, spools: 2, paidPrice: 20, shippingShare: 0);
+    r.reverseMovement(1, m.id);
+    expect((await r.fetchStock()).single.stockG, 0);
+    expect((await r.fetchMovements(1)).first.type, MovementType.reversal);
   });
 }

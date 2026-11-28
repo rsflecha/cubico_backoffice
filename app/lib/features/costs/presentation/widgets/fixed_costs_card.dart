@@ -154,9 +154,14 @@ class _FixedCostDialogState extends State<_FixedCostDialog> {
       setState(() => _error = problem); // antes, "Guardar" não fazia nada e não dizia porquê
       return;
     }
+    // as datas ainda não se editam aqui: ao corrigir mantêm-se; um custo novo começa neste mês
+    final initial = widget.initial;
+    final now = DateTime.now();
     Navigator.pop(
       context,
-      FixedCost(id: widget.initial?.id ?? 0, name: name, monthlyValue: value),
+      initial == null
+          ? FixedCost(id: 0, name: name, monthlyValue: value, startMonth: DateTime(now.year, now.month))
+          : initial.copyWith(name: name, monthlyValue: value),
     );
   }
 

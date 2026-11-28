@@ -6,7 +6,8 @@ import 'package:cubico_backoffice/features/stock/domain/stock_repository.dart';
 import 'package:cubico_backoffice/features/stock/domain/weighing.dart';
 
 /// O stock em memória, para o modo demo (sem servidor).
-/// Cada filamento começa com uma compra de 1 rolo; compras e acertos contam como na API.
+/// Começa vazio: enche-se com as compras a fornecedores (o DemoPurchaseRepository chama
+/// [addPurchase]) e com os acertos. Só os filamentos com movimentos aparecem na lista.
 class DemoStockRepository implements StockRepository {
   DemoStockRepository(this._filaments);
 
@@ -16,89 +17,77 @@ class DemoStockRepository implements StockRepository {
 
   Future<void> _latency() => Future.delayed(const Duration(milliseconds: 300));
 
-  /// Garante que cada filamento conhecido tem a compra inicial.
-  Future<List<Filament>> _sync() async {
-    final filaments = await _filaments.fetchAll();
-    for (final f in filaments) {
-      _movements.putIfAbsent(
-        f.id,
-        () => [
-          FilamentMovement(
-            id: _nextId++,
-            type: MovementType.purchase,
-            grams: f.spoolWeightG.toDouble(),
-            spools: 1,
-            paidPrice: f.paidPrice,
-            shippingCost: 0,
-            userName: "Demo",
-            createdAt: DateTime.now(),
-          ),
-        ],
-      );
-    }
-    return filaments;
-  }
-
   double _stockOf(int filamentId) =>
       (_movements[filamentId] ?? const []).fold<double>(0, (sum, m) => sum + m.grams);
 
   Future<Filament> _filament(int id) async {
-    final filaments = await _sync();
+    final filaments = await _filaments.fetchAll();
     return filaments.firstWhere((f) => f.id == id, orElse: () => throw StateError("Filamento $id não existe."));
   }
 
   @override
   Future<List<FilamentStock>> fetchStock() async {
     await _latency();
-    final filaments = await _sync();
+    final filaments = await _filaments.fetchAll();
     return [
       for (final f in filaments)
-        // como na API: só os filamentos ativos têm linha de stock
-        if (f.isActive)
-        FilamentStock(
-          filamentId: f.id,
-          stockG: _stockOf(f.id),
-          spools: _stockOf(f.id) / f.spoolWeightG,
-          minStockG: f.minStockG,
-        ),
+        // só os filamentos ativos e com pelo menos um movimento têm linha de stock
+        if (f.isActive && (_movements[f.id] ?? const []).isNotEmpty)
+          FilamentStock(
+            filamentId: f.id,
+            stockG: _stockOf(f.id),
+            spools: _stockOf(f.id) / f.spoolWeightG,
+            minStockG: f.minStockG,
+          ),
     ];
   }
 
   @override
   Future<List<FilamentMovement>> fetchMovements(int filamentId) async {
     await _latency();
-    await _sync();
     // o mais recente primeiro (o id cresce com o tempo)
     final list = List<FilamentMovement>.of(_movements[filamentId] ?? const []);
     list.sort((a, b) => b.id.compareTo(a.id));
     return list;
   }
 
-  @override
-  Future<FilamentMovement> recordPurchase(
+  /// Só do demo (fora da interface): uma linha de filamento de uma compra a fornecedor
+  /// mete os rolos no stock. [shippingShare] é a parte dos portes desta linha.
+  /// O preço da compra passa a ser o do filamento (como na API; a calculadora de custo usa-o).
+  Future<FilamentMovement> addPurchase(
     int filamentId, {
     required int spools,
     required double paidPrice,
-    required double shippingCost,
+    required double shippingShare,
   }) async {
-    await _latency();
     final f = await _filament(filamentId);
-    if (spools <= 0) throw StateError("Tem de comprar pelo menos 1 rolo.");
-    if (paidPrice <= 0) throw StateError("O preço por rolo tem de ser maior que zero.");
     final movement = FilamentMovement(
       id: _nextId++,
       type: MovementType.purchase,
       grams: (spools * f.spoolWeightG).toDouble(),
       spools: spools,
       paidPrice: paidPrice,
-      shippingCost: shippingCost,
+      shippingCost: shippingShare,
       userName: "Demo",
       createdAt: DateTime.now(),
     );
-    _movements[filamentId]!.add(movement);
-    // como a API: o preço da última compra passa a ser o do filamento (a calculadora de custo usa estes campos)
-    await _filaments.update(f.copyWith(paidPrice: paidPrice, shippingCost: shippingCost, spoolsInOrder: spools));
+    (_movements[filamentId] ??= []).add(movement);
+    await _filaments.update(f.copyWith(paidPrice: paidPrice, shippingCost: shippingShare, spoolsInOrder: spools));
     return movement;
+  }
+
+  /// Só do demo: desfaz um movimento de compra (editar ou apagar a compra) com um estorno.
+  void reverseMovement(int filamentId, int movementId) {
+    final original = (_movements[filamentId] ?? const []).firstWhere((m) => m.id == movementId);
+    _movements[filamentId]!.add(
+      FilamentMovement(
+        id: _nextId++,
+        type: MovementType.reversal,
+        grams: -original.grams,
+        userName: "Demo",
+        createdAt: DateTime.now(),
+      ),
+    );
   }
 
   @override
@@ -126,7 +115,7 @@ class DemoStockRepository implements StockRepository {
       userName: "Demo",
       createdAt: DateTime.now(),
     );
-    _movements[filamentId]!.add(movement);
+    (_movements[filamentId] ??= []).add(movement);
     return movement;
   }
 }
