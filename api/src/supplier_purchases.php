@@ -9,6 +9,37 @@ declare(strict_types=1);
 // nunca edita movimentos: anula o antigo (reversal) e grava um novo, como em todo o livro do stock.
 // Aqui vivem as contas e as gravações; as rotas só as chamam.
 
+/** A compra pedida não existe (a rota responde 404). */
+class PurchaseNotFoundException extends RuntimeException
+{
+}
+
+/** O livro de stock não bate certo com a compra (a rota responde 409; nada foi alterado). */
+class PurchaseLedgerException extends RuntimeException
+{
+}
+
+/**
+ * Corre uma escrita das compras e traduz as exceções em respostas:
+ * dados inválidos → 422; compra inexistente → 404; livro de stock incoerente → 409;
+ * erro da base de dados → 500 com mensagem simples (o detalhe vai para o log, nunca para a app).
+ */
+function supplierPurchaseGuard(\Psr\Http\Message\ResponseInterface $response, callable $action): \Psr\Http\Message\ResponseInterface
+{
+    try {
+        return $action();
+    } catch (InvalidArgumentException $e) {
+        return fail($response, $e->getMessage(), 422);
+    } catch (PurchaseNotFoundException $e) {
+        return fail($response, $e->getMessage(), 404);
+    } catch (PurchaseLedgerException $e) {
+        return fail($response, $e->getMessage(), 409);
+    } catch (PDOException $e) {
+        error_log('supplier_purchases: ' . $e->getMessage());
+        return fail($response, 'Não foi possível gravar a compra. Tenta outra vez.', 500);
+    }
+}
+
 /**
  * Reparte os portes pelas linhas, na proporção do valor de cada uma (2 casas; a última leva o resto,
  * para a soma dar exatamente os portes). Se o valor total for 0, tudo 0 e a última leva os portes.
@@ -263,7 +294,7 @@ function retirePurchaseLine(PDO $pdo, array $row, ?int $userId): void
         $live = $st->fetchAll();
         if (count($live) !== 1) {
             // Erro mudo é o pior: se o livro e a linha não batem certo, pára tudo.
-            throw new RuntimeException('O movimento de stock desta linha não foi encontrado; nada foi alterado.');
+            throw new PurchaseLedgerException('O movimento de stock desta linha não foi encontrado; nada foi alterado.');
         }
         $m = $live[0];
         $pdo->prepare(
@@ -388,7 +419,7 @@ function updateSupplierPurchase(int $id, array $data, ?int $userId): void
         $st->execute([$id]);
         $oldDate = $st->fetchColumn();
         if ($oldDate === false) {
-            throw new RuntimeException('Essa compra não existe.');
+            throw new PurchaseNotFoundException('Essa compra não existe.');
         }
 
         $d = cleanSupplierPurchase($data, $pdo);
@@ -496,7 +527,7 @@ function deleteSupplierPurchase(int $id, ?int $userId): void
         $st = $pdo->prepare('SELECT id FROM supplier_purchases WHERE id = ? FOR UPDATE');
         $st->execute([$id]);
         if ($st->fetchColumn() === false) {
-            throw new RuntimeException('Essa compra não existe.');
+            throw new PurchaseNotFoundException('Essa compra não existe.');
         }
 
         $st = $pdo->prepare('SELECT * FROM supplier_purchase_lines WHERE purchase_id = ? ORDER BY id FOR UPDATE');

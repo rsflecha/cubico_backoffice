@@ -7,10 +7,15 @@
 -- As compras de rolos do passo 2 (movimentos 'purchase' sem compra) convertem-se numa compra
 -- «(sem fornecedor)» de uma linha cada.
 --
--- Antes de correr no servidor: cópia da base (phpMyAdmin → Exportar) e a contagem
---   SELECT COUNT(*) FROM filament_movements WHERE movement_type = 'purchase';
--- Depois de correr: SELECT COUNT(*) FROM supplier_purchases; tem de dar o número de compras do
--- passo 2 que não foram anuladas (reversal).
+-- Antes de correr no servidor: cópia da base (phpMyAdmin → Exportar), e
+--   SHOW CREATE TABLE components;   (o id tem de ser SMALLINT UNSIGNED, senão a chave estrangeira falha)
+--   SELECT COUNT(*) FROM filament_movements WHERE movement_type = 'purchase'
+--      AND NOT EXISTS (SELECT 1 FROM filament_movements r WHERE r.reverses_id = filament_movements.id);
+-- (só as compras que não foram anuladas por um reversal).
+-- Depois de correr: SELECT COUNT(*) FROM supplier_purchases; tem de dar esse mesmo número.
+--
+-- Se falhar a meio: repor a cópia da base (não remendar à mão) e recomeçar.
+-- Publicar a migração e a API nova seguidas, sem usar a app entre uma e outra.
 
 CREATE TABLE supplier_purchases (
   id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

@@ -273,8 +273,9 @@ Expected: só PASS, saída 0 em ambos.
 Como no passo 2 (cópia da base antes, hashes contra o Git, `.bak`, conferir a web sem `?v` aleatório):
 
 - [ ] Cópia manual da base: `~/backups-db/cubicodesign-manual-<data>-antes-016.sql.gz`
-- [ ] Contar antes: `SELECT COUNT(*) FROM filament_movements WHERE movement_type = 'purchase';` e mostrar ao Rui
-- [ ] Correr a 016 no phpMyAdmin; conferir `SELECT COUNT(*) FROM supplier_purchases` = a contagem acima e `SELECT COUNT(*) FROM filament_movements WHERE movement_type='purchase' AND supplier_purchase_line_id IS NULL` = 0
+- [ ] `SHOW CREATE TABLE components;` (id tem de ser SMALLINT UNSIGNED)
+- [ ] Contar antes (só compras não anuladas): `SELECT COUNT(*) FROM filament_movements WHERE movement_type = 'purchase' AND NOT EXISTS (SELECT 1 FROM filament_movements r WHERE r.reverses_id = filament_movements.id);` e mostrar ao Rui
+- [ ] Correr a 016 no phpMyAdmin (se falhar a meio: repor a cópia, não remendar; publicar a API nova logo a seguir, sem usar a app no intervalo); conferir `SELECT COUNT(*) FROM supplier_purchases` = a contagem acima e `SELECT COUNT(*) FROM filament_movements WHERE movement_type='purchase' AND supplier_purchase_line_id IS NULL AND NOT EXISTS (SELECT 1 FROM filament_movements r WHERE r.reverses_id = filament_movements.id)` = 0 (só as não anuladas)
 - [ ] API pelo File Manager (`src/supplier_purchases.php`, `src/investment.php`, `src/stock.php`, `routes/supplier_purchases.php`, `routes/stock.php`, `routes/costs.php`, `public/index.php`), hashes iguais ao Git
 - [ ] Web: `flutter build web --dart-define=API_URL=https://api.fazendasubmersa.pt/api`, `dart run tool/cache_bust.dart`, zip com `tar.exe`, upload, extrair, conferir
 - [ ] Rotas novas dão 401 sem sessão; lembrar o Rui de confirmar as datas dos custos fixos e lançar as compras antigas antes do acerto

@@ -8,24 +8,6 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 // Só o administrador vê e muda (há preços). As contas e a validação estão em
 // src/supplier_purchases.php e src/investment.php; aqui só há pedidos e respostas.
 
-/**
- * Corre uma escrita das compras e traduz as exceções em respostas:
- * dados inválidos → 422; compra inexistente → 404; livro de stock incoerente → 409.
- */
-function supplierPurchaseGuard(Response $response, callable $action): Response
-{
-    try {
-        return $action();
-    } catch (InvalidArgumentException $e) {
-        return fail($response, $e->getMessage(), 422);
-    } catch (RuntimeException $e) {
-        if (str_contains($e->getMessage(), 'movimento de stock')) {
-            return fail($response, $e->getMessage(), 409);
-        }
-        return fail($response, $e->getMessage(), 404);
-    }
-}
-
 // GET /api/supplier-purchases → todas as compras, com as linhas
 $app->get('/api/supplier-purchases', function (Request $request, Response $response) {
     return json($response, supplierPurchases());

@@ -94,6 +94,8 @@ function investmentSummary(string $today): array
         }
     }
     $fixed = round($fixed, 2);
+    // Custos fixos com datas por confirmar entram na conta com o mês da migração: avisar na app.
+    $fixedUnconfirmed = (int) $pdo->query('SELECT COUNT(*) FROM fixed_costs WHERE dates_confirmed = 0')->fetchColumn();
     $profit = round($ordersProfit - $fixed, 2);
     $recovered = $invested['total'] > 0 ? round($profit / $invested['total'] * 100, 1) : 0.0;
 
@@ -104,7 +106,12 @@ function investmentSummary(string $today): array
     )->fetch();
     $boughtG = sqlFloat($buy['g']);
     $boughtValue = sqlFloat($buy['v']);
-    $stockG = sqlFloat($pdo->query('SELECT SUM(grams) FROM filament_movements')->fetchColumn());
+    // Só o stock dos filamentos que têm linhas de compra: um acerto num filamento nunca comprado
+    // (passo 2) somava gramas que não estão em bought_g e escondia desperdício.
+    $stockG = sqlFloat($pdo->query(
+        "SELECT SUM(grams) FROM filament_movements
+          WHERE filament_id IN (SELECT filament_id FROM supplier_purchase_lines WHERE kind = 'filament' AND filament_id IS NOT NULL)"
+    )->fetchColumn());
     // Gramas vendidas: só variant_filaments (o grams_color_2 já lá está incluído; somá-lo contava a Cor 2 a dobrar).
     $soldG = sqlFloat($pdo->query(
         "SELECT SUM(l.quantity * vf.grams)
@@ -114,14 +121,18 @@ function investmentSummary(string $today): array
     )->fetchColumn());
 
     // Filamentos comprados cujo último acerto não é posterior à última compra (sem acerto = em falta).
+    // Compara-se a ORDEM DE GRAVAÇÃO (id), não created_at: uma compra com data antiga gravada depois
+    // do acerto leva created_at = data antiga 12:00, mas continua a ser posterior ao acerto.
+    // Só contam compras vivas (não anuladas) ainda ligadas a uma linha existente.
     $missing = (int) $pdo->query(
         "SELECT COUNT(*) FROM (
             SELECT l.filament_id,
-                   (SELECT MAX(m.created_at) FROM filament_movements m
+                   (SELECT MAX(m.id) FROM filament_movements m
                      WHERE m.filament_id = l.filament_id AND m.movement_type = 'adjustment') AS last_adj,
-                   (SELECT MAX(m.created_at) FROM filament_movements m
+                   (SELECT MAX(m.id) FROM filament_movements m
+                      JOIN supplier_purchase_lines pl ON pl.id = m.supplier_purchase_line_id
                      WHERE m.filament_id = l.filament_id AND m.movement_type = 'purchase'
-                       AND m.supplier_purchase_line_id IS NOT NULL) AS last_purchase
+                       AND NOT EXISTS (SELECT 1 FROM filament_movements r WHERE r.reverses_id = m.id)) AS last_purchase
               FROM supplier_purchase_lines l
              WHERE l.kind = 'filament' AND l.filament_id IS NOT NULL
              GROUP BY l.filament_id
@@ -146,6 +157,7 @@ function investmentSummary(string $today): array
         'sales' => $sales,
         'orders_profit' => $ordersProfit,
         'fixed_costs' => $fixed,
+        'fixed_costs_unconfirmed' => $fixedUnconfirmed,
         'profit' => $profit,
         'recovered_pct' => $recovered,
         'waste' => [

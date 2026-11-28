@@ -83,12 +83,40 @@ try {
     check('summary deltas: invested.other +315', near($d($after, $before, 'invested', 'other'), 315), $d($after, $before, 'invested', 'other'));
     check('summary deltas: waste.bought_g +2000', near($d($after, $before, 'waste', 'bought_g'), 2000), $d($after, $before, 'waste', 'bought_g'));
     check('summary deltas: filament F sem ajuste conta como em falta', $after['waste']['filaments_missing_adjustment'] - $before['waste']['filaments_missing_adjustment'] === 1, $after['waste']);
-    check('summary shape: chaves fixas', array_keys($after) === ['since', 'invested', 'sales', 'orders_profit', 'fixed_costs', 'profit', 'recovered_pct', 'waste'], array_keys($after));
+    check('summary shape: chaves fixas', array_keys($after) === ['since', 'invested', 'sales', 'orders_profit', 'fixed_costs', 'fixed_costs_unconfirmed', 'profit', 'recovered_pct', 'waste'], array_keys($after));
 
     // Ajuste posterior à compra: deixa de estar em falta
     $pdo->prepare("INSERT INTO filament_movements (filament_id, movement_type, grams, created_at) VALUES (?, 'adjustment', 0, '2026-11-27 12:00:00')")->execute([$F]);
     $adj = investmentSummary('2026-11-28');
     check('adjustment after purchase clears missing', $adj['waste']['filaments_missing_adjustment'] === $before['waste']['filaments_missing_adjustment'], $adj['waste']);
+
+    // Compra com data antiga, gravada DEPOIS do acerto: o acerto é anterior à compra (ordem de gravação), logo em falta
+    $H = $mk('Teste invest 3');
+    $pdo->prepare("INSERT INTO filament_movements (filament_id, movement_type, grams, created_at) VALUES (?, 'adjustment', 0, '2026-11-27 12:00:00')")->execute([$H]);
+    $m0 = investmentSummary('2026-11-28');
+    createSupplierPurchase([
+        'supplier' => 'Bambu', 'purchase_date' => '2026-01-05', 'shipping_cost' => 0, 'note' => null,
+        'lines' => [['id' => null, 'kind' => 'filament', 'filament_id' => $H, 'component_id' => null, 'description' => null, 'quantity' => 1, 'unit_price' => 10.0]],
+    ], null);
+    $m1 = investmentSummary('2026-11-28');
+    check('old-dated purchase recorded after adjustment counts as missing', $m1['waste']['filaments_missing_adjustment'] - $m0['waste']['filaments_missing_adjustment'] === 1, [$m0['waste'], $m1['waste']]);
+    check('old-dated purchase after adjustment: waste is null', $m1['waste']['reason'] === 'missing_adjustments', $m1['waste']);
+
+    // Acerto num filamento sem linhas de compra não mexe no stock_g do desperdício
+    $J = $mk('Teste invest 4');
+    $k0 = investmentSummary('2026-11-28');
+    $pdo->prepare("INSERT INTO filament_movements (filament_id, movement_type, grams) VALUES (?, 'adjustment', 750)")->execute([$J]);
+    $k1 = investmentSummary('2026-11-28');
+    check('adjustment on never-purchased filament leaves stock_g', near($k1['waste']['stock_g'] - $k0['waste']['stock_g'], 0), [$k0['waste'], $k1['waste']]);
+
+    // Custos fixos por confirmar
+    $u0 = investmentSummary('2026-11-28');
+    $pdo->exec("INSERT INTO fixed_costs (name, monthly_value, start_month, end_month, dates_confirmed) VALUES ('Teste invest por confirmar', 1, '2026-11-01', NULL, 0)");
+    $u1 = investmentSummary('2026-11-28');
+    check('fixed_costs_unconfirmed counts unconfirmed', isset($u1['fixed_costs_unconfirmed']) && $u1['fixed_costs_unconfirmed'] - $u0['fixed_costs_unconfirmed'] === 1, [$u0['fixed_costs_unconfirmed'] ?? null, $u1['fixed_costs_unconfirmed'] ?? null]);
+    $pdo->exec("INSERT INTO fixed_costs (name, monthly_value, start_month, end_month, dates_confirmed) VALUES ('Teste invest confirmado', 1, '2026-11-01', NULL, 1)");
+    $u2 = investmentSummary('2026-11-28');
+    check('fixed_costs_unconfirmed ignores confirmed', ($u2['fixed_costs_unconfirmed'] ?? -1) === ($u1['fixed_costs_unconfirmed'] ?? -2), [$u1['fixed_costs_unconfirmed'] ?? null, $u2['fixed_costs_unconfirmed'] ?? null]);
 
     // Encomenda com uma variante: 30 g de F + 10 g de G, grams_color_2 = 10; 2 unidades
     $pdo->exec("INSERT INTO products (name, base_sku, status) VALUES ('Teste invest', 'CD3-TST-INV', 'draft')");

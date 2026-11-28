@@ -286,6 +286,32 @@ try {
             && filamentStock($G) === $stockT && supplierPurchase($T) !== null,
         [$mvTotal, $stockT]
     );
+    // ── Exceções próprias e tradução em respostas ──
+    $nf = null;
+    try {
+        deleteSupplierPurchase(999999, null);
+    } catch (Throwable $e) {
+        $nf = $e;
+    }
+    check('delete unknown purchase throws PurchaseNotFoundException', $nf instanceof PurchaseNotFoundException, $nf ? get_class($nf) : null);
+    $lg = null;
+    try {
+        deleteSupplierPurchase($T, null);
+    } catch (Throwable $e) {
+        $lg = $e;
+    }
+    check('retire without live movement throws PurchaseLedgerException', $lg instanceof PurchaseLedgerException, $lg ? get_class($lg) : null);
+
+    $mkResp = fn() => new Slim\Psr7\Response();
+    $r = supplierPurchaseGuard($mkResp(), function () { throw new PDOException('SQLSTATE[HY000]: General error: segredo'); });
+    $txt = (string) $r->getBody();
+    check('guard: PDOException → 500 sem SQLSTATE', $r->getStatusCode() === 500 && !str_contains($txt, 'SQLSTATE') && str_contains($txt, 'Não foi possível gravar a compra'), [$r->getStatusCode(), $txt]);
+    $r = supplierPurchaseGuard($mkResp(), function () { throw new PurchaseNotFoundException('Essa compra não existe.'); });
+    check('guard: não existe → 404', $r->getStatusCode() === 404, $r->getStatusCode());
+    $r = supplierPurchaseGuard($mkResp(), function () { throw new PurchaseLedgerException('x'); });
+    check('guard: livro incoerente → 409', $r->getStatusCode() === 409, $r->getStatusCode());
+    $r = supplierPurchaseGuard($mkResp(), function () { throw new InvalidArgumentException('mau'); });
+    check('guard: inválido → 422', $r->getStatusCode() === 422, $r->getStatusCode());
     // Lista
     $list = supplierPurchases();
     check('supplierPurchases: mais recentes primeiro', count($list) >= 2 && $list[0]['purchase_date'] >= $list[1]['purchase_date'], array_column($list, 'purchase_date'));
