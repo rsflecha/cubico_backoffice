@@ -209,6 +209,83 @@ try {
     }
     check('delete unknown purchase: Essa compra não existe.', $rt === 'Essa compra não existe.', $rt);
 
+    // ── Rodada de correções ──
+    $pd = fn(string $supplier, string $date, float $ship, array $lines) =>
+        ['supplier' => $supplier, 'purchase_date' => $date, 'shipping_cost' => $ship, 'note' => null, 'lines' => $lines];
+    $countMv = fn(int $fid, string $type) => (int) $pdo->query("SELECT COUNT(*) FROM filament_movements WHERE filament_id = $fid AND movement_type = '$type'")->fetchColumn();
+
+    // Mudar só a data: o movimento do filamento muda de data (anula + novo)
+    $stock0 = filamentStock($G);
+    $rev0 = $countMv($G, 'reversal');
+    $pur0 = $countMv($G, 'purchase');
+    $D = createSupplierPurchase($pd('Data', '2026-02-10', 0, [fLine($G, 2, 20.0)]), null);
+    $dl = (int) supplierPurchase($D)['lines'][0]['id'];
+    updateSupplierPurchase($D, $pd('Data', '2026-02-05', 0, [fLine($G, 2, 20.0, $dl)]), null);
+    $newAt = $pdo->query("SELECT created_at FROM filament_movements WHERE filament_id = $G AND movement_type = 'purchase' ORDER BY id DESC LIMIT 1")->fetchColumn();
+    check('edit date moves filament movements: 1 reversal e 1 purchase novos', $countMv($G, 'reversal') - $rev0 === 1 && $countMv($G, 'purchase') - $pur0 === 2, [$countMv($G, 'reversal') - $rev0, $countMv($G, 'purchase') - $pur0]);
+    check('edit date moves filament movements: novo com a data nova', $newAt === '2026-02-05 12:00:00', $newAt);
+    check('edit date moves filament movements: stock total igual', filamentStock($G) - $stock0 === 2000.0, filamentStock($G) - $stock0);
+
+    // Mudar só os portes: as partes mudam, as linhas com parte diferente anulam e regravam
+    $stock0 = filamentStock($G);
+    $rev0 = $countMv($G, 'reversal');
+    $pur0 = $countMv($G, 'purchase');
+    $S = createSupplierPurchase($pd('Portes', '2026-02-11', 10, [fLine($G, 1, 20.0), fLine($G, 1, 20.0)]), null);
+    $sl = supplierPurchase($S)['lines'];
+    updateSupplierPurchase($S, $pd('Portes', '2026-02-11', 20, [fLine($G, 1, 20.0, (int) $sl[0]['id']), fLine($G, 1, 20.0, (int) $sl[1]['id'])]), null);
+    $sl2 = supplierPurchase($S)['lines'];
+    check('edit only shipping: partes 10 e 10', $sl2[0]['shipping_share'] === 10.0 && $sl2[1]['shipping_share'] === 10.0, $sl2);
+    check('edit only shipping: 2 reversals e 4 purchases novos', $countMv($G, 'reversal') - $rev0 === 2 && $countMv($G, 'purchase') - $pur0 === 4, [$countMv($G, 'reversal') - $rev0, $countMv($G, 'purchase') - $pur0]);
+    check('edit only shipping: stock total +2000', filamentStock($G) - $stock0 === 2000.0, filamentStock($G) - $stock0);
+
+    // Componente: editar e apagar
+    $cs0 = (int) $pdo->query("SELECT stock_qty FROM components WHERE id = $C")->fetchColumn();
+    $cLine = fn(int $qty, ?int $id = null) => ['id' => $id, 'kind' => 'component', 'filament_id' => null, 'component_id' => $C,
+        'description' => null, 'quantity' => $qty, 'unit_price' => 6.0];
+    $CP = createSupplierPurchase($pd('Comp', '2026-02-12', 0, [$cLine(2)]), null);
+    $cl = (int) supplierPurchase($CP)['lines'][0]['id'];
+    updateSupplierPurchase($CP, $pd('Comp', '2026-02-12', 0, [$cLine(3, $cl)]), null);
+    $cs = (int) $pdo->query("SELECT stock_qty FROM components WHERE id = $C")->fetchColumn();
+    $ua = (int) supplierPurchase($CP)['lines'][0]['units_added'];
+    check('component edit: stock_qty ajustado pela diferença (+150)', $cs - $cs0 === 150 && $ua === 150, [$cs - $cs0, $ua]);
+    $pdo->prepare('UPDATE components SET stock_qty = 10 WHERE id = ?')->execute([$C]);
+    deleteSupplierPurchase($CP, null);
+    $cs = (int) $pdo->query("SELECT stock_qty FROM components WHERE id = $C")->fetchColumn();
+    check('component delete: stock_qty -= units_added, pode ficar negativo (-140)', $cs === -140, $cs);
+
+    // Retirar e acrescentar linhas
+    $stock0 = filamentStock($G);
+    $other = fn(?int $id = null) => ['id' => $id, 'kind' => 'other', 'filament_id' => null, 'component_id' => null,
+        'description' => 'Mesa', 'quantity' => 1, 'unit_price' => 50.0];
+    $R = createSupplierPurchase($pd('Linhas', '2026-02-13', 0, [fLine($G, 1, 20.0), $other()]), null);
+    $rl = supplierPurchase($R)['lines'];
+    check('edit add/remove: compra criada +1000', filamentStock($G) - $stock0 === 1000.0, filamentStock($G) - $stock0);
+    updateSupplierPurchase($R, $pd('Linhas', '2026-02-13', 0, [$other((int) $rl[1]['id'])]), null);
+    $left = supplierPurchase($R)['lines'];
+    check('edit removes a line: stock volta ao início e fica 1 linha', filamentStock($G) - $stock0 === 0.0 && count($left) === 1 && $left[0]['kind'] === 'other', [filamentStock($G) - $stock0, $left]);
+    updateSupplierPurchase($R, $pd('Linhas', '2026-02-13', 0, [$other((int) $rl[1]['id']), fLine($G, 2, 20.0)]), null);
+    check('edit adds a line: stock +2000 e 2 linhas', filamentStock($G) - $stock0 === 2000.0 && count(supplierPurchase($R)['lines']) === 2, [filamentStock($G) - $stock0]);
+
+    // retirePurchaseLine sem movimento vivo: pára e não grava nada
+    $T = createSupplierPurchase($pd('Sem vivo', '2026-02-14', 0, [fLine($G, 1, 20.0)]), null);
+    $tm = $pdo->query("SELECT id, grams FROM filament_movements WHERE supplier_purchase_line_id = (SELECT id FROM supplier_purchase_lines WHERE purchase_id = $T)")->fetch();
+    $pdo->prepare("INSERT INTO filament_movements (filament_id, movement_type, grams, reverses_id) VALUES (?, 'reversal', ?, ?)")
+        ->execute([$G, -(float) $tm['grams'], $tm['id']]);
+    $mvTotal = (int) $pdo->query('SELECT COUNT(*) FROM filament_movements')->fetchColumn();
+    $stockT = filamentStock($G);
+    $rt = null;
+    try {
+        deleteSupplierPurchase($T, null);
+    } catch (RuntimeException $e) {
+        $rt = $e->getMessage();
+    }
+    check('retire without live movement: RuntimeException', $rt !== null && str_contains($rt, 'movimento de stock'), $rt);
+    check(
+        'retire without live movement: nada gravado',
+        (int) $pdo->query('SELECT COUNT(*) FROM filament_movements')->fetchColumn() === $mvTotal
+            && filamentStock($G) === $stockT && supplierPurchase($T) !== null,
+        [$mvTotal, $stockT]
+    );
     // Lista
     $list = supplierPurchases();
     check('supplierPurchases: mais recentes primeiro', count($list) >= 2 && $list[0]['purchase_date'] >= $list[1]['purchase_date'], array_column($list, 'purchase_date'));

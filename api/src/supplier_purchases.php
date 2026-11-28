@@ -384,9 +384,10 @@ function createSupplierPurchase(array $data, ?int $userId): int
 function updateSupplierPurchase(int $id, array $data, ?int $userId): void
 {
     stockInTransaction(function (PDO $pdo) use ($id, $data, $userId): void {
-        $st = $pdo->prepare('SELECT id FROM supplier_purchases WHERE id = ? FOR UPDATE');
+        $st = $pdo->prepare('SELECT purchase_date FROM supplier_purchases WHERE id = ? FOR UPDATE');
         $st->execute([$id]);
-        if ($st->fetchColumn() === false) {
+        $oldDate = $st->fetchColumn();
+        if ($oldDate === false) {
             throw new RuntimeException('Essa compra não existe.');
         }
 
@@ -448,7 +449,11 @@ function updateSupplierPurchase(int $id, array $data, ?int $userId): void
             }
 
             $row = $existing[$line['id']];
-            $same = $row['kind'] === $line['kind']
+            // Mudar a data da compra conta como mudança nas linhas de filamento: o movimento leva a data da compra
+            // e os movimentos nunca se editam (anula-se e grava-se de novo). Componentes e "outro" não são afetados.
+            $dateMoves = $line['kind'] === 'filament' && $oldDate !== $d['purchase_date'];
+            $same = !$dateMoves
+                && $row['kind'] === $line['kind']
                 && ($row['filament_id'] === null ? null : (int) $row['filament_id']) === $line['filament_id']
                 && ($row['component_id'] === null ? null : (int) $row['component_id']) === $line['component_id']
                 && (int) $row['quantity'] === $line['quantity']
