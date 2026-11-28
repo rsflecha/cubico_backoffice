@@ -74,3 +74,14 @@ String _sortKey(String text) {
   }
   return buffer.toString();
 }
+
+const _monthNames = [
+  "janeiro", "fevereiro", "março", "abril", "maio", "junho",
+  "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
+];
+
+/// Um mês por extenso: DateTime(2026, 3, 5) → "março de 2026".
+String monthYearText(DateTime date) => "${_monthNames[date.month - 1]} de ${date.year}";
+
+/// Uma percentagem com 1 casa: 30.0 → "30,0 %".
+String percentText(double value) => "${value.toStringAsFixed(1).replaceAll(".", ",")} %";

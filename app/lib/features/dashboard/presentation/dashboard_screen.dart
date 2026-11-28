@@ -11,6 +11,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart';
 import 'package:cubico_backoffice/features/costs/domain/fixed_cost.dart';
 import 'package:cubico_backoffice/features/costs/presentation/costs_providers.dart';
+import 'package:cubico_backoffice/features/dashboard/presentation/investment_card.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -19,6 +20,7 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final orders = ref.watch(ordersProvider);
     final canSeeCosts = ref.watch(sessionProvider)?.canSeeCosts ?? false;
+    final isAdmin = ref.watch(sessionProvider)?.isAdmin ?? false;
 
     return Scaffold(
       appBar: AppBar(
@@ -47,7 +49,9 @@ class DashboardScreen extends ConsumerWidget {
           // Só o administrador os pede (ao colaborador, a API responderia 403).
           // null = ainda não chegaram ou falharam: mostra-se "—", nunca um 0 € que parece verdade.
           final List<FixedCost>? fixedList = canSeeCosts ? ref.watch(fixedCostsProvider).value : null;
-          final double? fixedCosts = fixedList?.fold<double>(0.0, (sum, c) => sum + c.monthlyValue);
+          final double? fixedCosts = fixedList
+              ?.where((c) => c.isActiveIn(now.year, now.month)) // só os que se pagam neste mês
+              .fold<double>(0.0, (sum, c) => sum + c.monthlyValue);
           final double? netProfit = fixedCosts == null ? null : profit - fixedCosts;
           final pending = list.where((o) =>
           o.status == OrderStatus.pending || o.status == OrderStatus.inProduction).toList();
@@ -135,6 +139,10 @@ class DashboardScreen extends ConsumerWidget {
                     ),
                   ),
                 ),
+              ],
+              if (isAdmin) ...[
+                const SizedBox(height: 24),
+                const InvestmentCard(),
               ],
               const SizedBox(height: 24),
               Text("Precisam de atenção", style: Theme.of(context).textTheme.titleMedium),

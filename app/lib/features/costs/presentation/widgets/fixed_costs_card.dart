@@ -39,6 +39,14 @@ class FixedCostsCard extends ConsumerWidget {
     );
   }
 
+  /// "desde janeiro de 2026" ou "de janeiro de 2026 a março de 2026".
+  static String _period(FixedCost c) {
+    final end = c.endMonth;
+    return end == null
+        ? "desde ${monthYearText(c.startMonth)}"
+        : "de ${monthYearText(c.startMonth)} a ${monthYearText(end)}";
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final costs = ref.watch(fixedCostsProvider);
@@ -62,10 +70,28 @@ class FixedCostsCard extends ConsumerWidget {
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
+                // enquanto houver custos com as datas por confirmar, o retorno do Dashboard fica errado
+                if (list.any((c) => !c.datesConfirmed)) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.errorContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      "Confirma o mês de início de cada custo fixo "
+                      "(entraram todos como ${monthYearText(DateTime.now())}). "
+                      "Sem isto o retorno no Dashboard fica errado.",
+                      style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                ],
                 for (final c in list)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(c.name),
+                    subtitle: Text(_period(c)),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -130,8 +156,27 @@ class _FixedCostDialogState extends State<_FixedCostDialog> {
     text: widget.initial == null ? "" : decimalField(widget.initial!.monthlyValue),
   );
 
+  late final _start = TextEditingController(text: _monthField(widget.initial?.startMonth ?? DateTime.now()));
+  late final _end = TextEditingController(
+    text: widget.initial?.endMonth == null ? "" : _monthField(widget.initial!.endMonth!),
+  );
+
+  /// Um mês para o campo: DateTime(2026, 3) → "03/2026".
+  static String _monthField(DateTime d) => "${d.month.toString().padLeft(2, "0")}/${d.year}";
+
+  /// Lê "MM/AAAA" (dia 1); null se não for um mês válido.
+  static DateTime? _parseMonth(String text) {
+    final m = RegExp(r"^(\d{1,2})/(\d{4})$").firstMatch(text.trim());
+    if (m == null) return null;
+    final month = int.parse(m.group(1)!);
+    if (month < 1 || month > 12) return null;
+    return DateTime(int.parse(m.group(2)!), month);
+  }
+
   @override
   void dispose() {
+    _start.dispose();
+    _end.dispose();
     _name.dispose();
     _value.dispose();
     super.dispose();
@@ -140,28 +185,45 @@ class _FixedCostDialogState extends State<_FixedCostDialog> {
   String? _error; // o problema a mostrar por baixo dos campos (null = nenhum)
 
   /// O que está mal no que foi escrito, ou null se está tudo bem.
-  String? _problem(String name, double value) {
+  String? _problem(String name, double value, DateTime? start, DateTime? end) {
     if (name.isEmpty) return "Falta o nome.";
     if (value <= 0) return "O valor por mês tem de ser maior do que 0.";
+    if (start == null) return "O mês de início tem de ser assim: 03/2026.";
+    if (_end.text.trim().isNotEmpty && end == null) return "O mês de fim tem de ser assim: 03/2026.";
+    if (end != null && end.isBefore(start)) return "O mês de fim não pode ser antes do mês de início.";
     return null;
   }
 
   void _submit() {
     final name = _name.text.trim();
     final value = parseDecimal(_value.text);
-    final problem = _problem(name, value);
+    final start = _parseMonth(_start.text);
+    final end = _parseMonth(_end.text);
+    final problem = _problem(name, value, start, end);
     if (problem != null) {
       setState(() => _error = problem); // antes, "Guardar" não fazia nada e não dizia porquê
       return;
     }
-    // as datas ainda não se editam aqui: ao corrigir mantêm-se; um custo novo começa neste mês
+    // gravar daqui é o Rui a confirmar as datas
     final initial = widget.initial;
-    final now = DateTime.now();
     Navigator.pop(
       context,
       initial == null
-          ? FixedCost(id: 0, name: name, monthlyValue: value, startMonth: DateTime(now.year, now.month))
-          : initial.copyWith(name: name, monthlyValue: value),
+          ? FixedCost(
+              id: 0,
+              name: name,
+              monthlyValue: value,
+              startMonth: start!,
+              endMonth: end,
+              datesConfirmed: true,
+            )
+          : initial.copyWith(
+              name: name,
+              monthlyValue: value,
+              startMonth: start!,
+              endMonth: end,
+              datesConfirmed: true,
+            ),
     );
   }
 
@@ -184,6 +246,19 @@ class _FixedCostDialogState extends State<_FixedCostDialog> {
               controller: _value,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: const InputDecoration(labelText: "Valor por mês", suffixText: "€"),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _start,
+              decoration: const InputDecoration(labelText: "Mês de início", hintText: "MM/AAAA"),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _end,
+              decoration: const InputDecoration(
+                labelText: "Mês de fim (se foi cancelado)",
+                hintText: "MM/AAAA; vazio = ainda se paga",
+              ),
               onSubmitted: (_) => _submit(),
             ),
             if (_error != null) ...[
