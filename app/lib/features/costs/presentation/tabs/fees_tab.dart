@@ -298,6 +298,7 @@ class _FeesFormState extends ConsumerState<_FeesForm> {
                 ),
               ),
               IconButton(
+                tooltip: "Fechar",
                 onPressed: widget.onClose,
                 icon: const Icon(Icons.close),
               ),

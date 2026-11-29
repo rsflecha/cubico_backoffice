@@ -288,26 +288,37 @@ class AppShell extends ConsumerWidget {
                       children: [
                         Image.asset("assets/brand/icon-branco.png", height: 36),
                         SizedBox(width: 12),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.max,
-                          children: [
-                            Text(
-                              "CubicoDesign3D",
-                              style: AppTextStyles.brand.copyWith(
-                                color: Colors.white,
-                                fontSize: 16,
+                        // Expanded + reticências: com a letra grande o nome não cabe em 240 px
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.max,
+                            children: [
+                              Text(
+                                "CubicoDesign3D",
+                                overflow: TextOverflow.ellipsis,
+                                style: AppTextStyles.brand.copyWith(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                ),
                               ),
-                            ),
-                            Text(
-                              "Backoffice",
-                              style: TextStyle(color: AppColors.sidebarText),
-                            ),
-                          ],
+                              Text(
+                                "Backoffice",
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: AppColors.sidebarText),
+                              ),
+                            ],
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 24),
+                    // o menu ocupa o espaço do meio e desliza se não couber (letra muito grande,
+                    // acessibilidade); a marca fica em cima e a conta em baixo, sempre à vista
+                    Expanded(
+                      child: ListView(
+                        padding: EdgeInsets.zero,
+                        children: [
                     ListTile(
                       leading: Icon(Icons.grid_view_outlined),
                       title: Text("Dashboard"),
@@ -358,7 +369,9 @@ class AppShell extends ConsumerWidget {
                         selected: navigationShell.currentIndex == 6,
                         onTap: () => navigationShell.goBranch(6),
                       ),
-                    const Spacer(),
+                        ],
+                      ),
+                    ),
                     const Divider(color: AppColors.sidebarLine),
                     const SizedBox(height: 12),
                     Row(

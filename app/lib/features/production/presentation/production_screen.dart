@@ -30,20 +30,22 @@ class ProductionScreen extends ConsumerWidget {
   Future<void> _moveTo(WidgetRef ref, PrintJob job, PrintJobStatus status) async {
     if (job.status == status) return;
     final now = DateTime.now();
-    await ref.read(printJobRepositoryProvider).update(
-      job.copyWith(
-        status: status,
-        // volta a "Por imprimir": apaga as horas
-        startedAt: status == PrintJobStatus.queued
-            ? null
-            : status == PrintJobStatus.printing
-            ? now
-            : job.startedAt ?? now,
-        finishedAt: status == PrintJobStatus.queued || status == PrintJobStatus.printing
-            ? null
-            : job.finishedAt ?? now,
-      ),
-    );
+    await ref
+        .read(printJobRepositoryProvider)
+        .update(
+          job.copyWith(
+            status: status,
+            // volta a "Por imprimir": apaga as horas
+            startedAt: status == PrintJobStatus.queued
+                ? null
+                : status == PrintJobStatus.printing
+                ? now
+                : job.startedAt ?? now,
+            finishedAt: status == PrintJobStatus.queued || status == PrintJobStatus.printing
+                ? null
+                : job.finishedAt ?? now,
+          ),
+        );
 
     // se a tarefa é de uma encomenda, acerta o estado dela
     final orderId = job.orderId;
@@ -91,14 +93,14 @@ class ProductionScreen extends ConsumerWidget {
 
           // a primeira tarefa a imprimir (se houver)
           final printing = list.where((j) => j.status == PrintJobStatus.printing).firstOrNull;
-          final printingVariant =
-              variants.where((v) => v.id == printing?.variantId).firstOrNull;
+          final printingVariant = variants.where((v) => v.id == printing?.variantId).firstOrNull;
 
           final banner = _PrintingBanner(
             // a key muda quando muda a tarefa a imprimir, e o cartão recomeça
             key: ValueKey(printing?.id),
             job: printing,
-            title: printingVariant?.titleWith(
+            title:
+                printingVariant?.titleWith(
                   (ref.watch(productsProvider).value ?? [])
                       .where((p) => p.id == printingVariant.productId)
                       .firstOrNull
@@ -136,9 +138,7 @@ class ProductionScreen extends ConsumerWidget {
                       children: [
                         Expanded(child: columns[i]),
                         const SizedBox(width: 12),
-                        Expanded(
-                          child: i + 1 < columns.length ? columns[i + 1] : const SizedBox(),
-                        ),
+                        Expanded(child: i + 1 < columns.length ? columns[i + 1] : const SizedBox()),
                       ],
                     ),
                   ],
@@ -160,10 +160,7 @@ class ProductionScreen extends ConsumerWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
-                child: banner,
-              ),
+              Padding(padding: const EdgeInsets.fromLTRB(24, 24, 24, 0), child: banner),
               Expanded(child: board),
             ],
           );
@@ -174,13 +171,13 @@ class ProductionScreen extends ConsumerWidget {
 
   /// Uma coluna do quadro: aceita cartões largados, e mostra título, contagem e cartões.
   Widget _column(
-      BuildContext context,
-      WidgetRef ref,
-      PrintJobStatus status,
-      List<PrintJob> jobs,
-      List<Variant> variants, {
-      int hidden = 0, // as concluídas há mais de 24 horas, que já não aparecem
-    }) {
+    BuildContext context,
+    WidgetRef ref,
+    PrintJobStatus status,
+    List<PrintJob> jobs,
+    List<Variant> variants, {
+    int hidden = 0, // as concluídas há mais de 24 horas, que já não aparecem
+  }) {
     return DragTarget<PrintJob>(
       // só aceita tarefas que venham de OUTRA coluna
       onWillAcceptWithDetails: (details) => details.data.status != status,
@@ -194,10 +191,7 @@ class ProductionScreen extends ConsumerWidget {
               ? AppColors.orange.withValues(alpha: 0.10)
               : Colors.black.withValues(alpha: 0.04),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: candidates.isNotEmpty ? AppColors.orange : Colors.transparent,
-            width: 2,
-          ),
+          border: Border.all(color: candidates.isNotEmpty ? AppColors.orange : Colors.transparent, width: 2),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -246,12 +240,12 @@ class ProductionScreen extends ConsumerWidget {
     final spools = variant == null || !(product?.hasFixedColors ?? false)
         ? ""
         : ([...variant.filaments]..sort((a, b) => b.grams.compareTo(a.grams)))
-            .map((l) {
-              final f = filaments.where((f) => f.id == l.filamentId).firstOrNull;
-              return f == null ? null : "${f.colorName} ${gramsText(l.grams * job.quantity)}";
-            })
-            .whereType<String>()
-            .join(" · ");
+              .map((l) {
+                final f = filaments.where((f) => f.id == l.filamentId).firstOrNull;
+                return f == null ? null : "${f.colorName} ${gramsText(l.grams * job.quantity)}";
+              })
+              .whereType<String>()
+              .join(" · ");
 
     final card = Card(
       margin: const EdgeInsets.only(bottom: 8),
@@ -266,20 +260,13 @@ class ProductionScreen extends ConsumerWidget {
           children: [
             Text(
               // "Suporte F1 · Hamilton": só "Hamilton" não dizia que produto era
-              variant?.titleWith(
-                    products.where((p) => p.id == variant.productId).firstOrNull?.name,
-                  ) ??
+              variant?.titleWith(products.where((p) => p.id == variant.productId).firstOrNull?.name) ??
                   "Variante ${job.variantId}",
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
-            Text(
-              "${job.quantity} un. · $time",
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            if (spools.isNotEmpty)
-              Text("Cores: $spools", style: Theme.of(context).textTheme.bodySmall),
-            if (job.notes != null)
-              Text(job.notes!, style: Theme.of(context).textTheme.bodySmall),
+            Text("${job.quantity} un. · $time", style: Theme.of(context).textTheme.bodySmall),
+            if (spools.isNotEmpty) Text("Cores: $spools", style: Theme.of(context).textTheme.bodySmall),
+            if (job.notes != null) Text(job.notes!, style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 6),
             Row(
               children: [
@@ -315,11 +302,7 @@ class ProductionScreen extends ConsumerWidget {
     // o que fica "colado ao rato" enquanto se arrasta: o cartão, um pouco levantado
     final feedback = SizedBox(
       width: 260,
-      child: Material(
-        elevation: 8,
-        borderRadius: BorderRadius.circular(10),
-        child: card,
-      ),
+      child: Material(elevation: 8, borderRadius: BorderRadius.circular(10), child: card),
     );
     // o que fica no sítio de onde saiu: o cartão, esbatido
     final ghost = Opacity(opacity: 0.3, child: card);
@@ -327,18 +310,8 @@ class ProductionScreen extends ConsumerWidget {
     // no PC arrasta-se logo; no telemóvel é preciso manter o dedo, para não estragar o deslizar
     final isWide = MediaQuery.sizeOf(context).width >= 1100;
     return isWide
-        ? Draggable<PrintJob>(
-      data: job,
-      feedback: feedback,
-      childWhenDragging: ghost,
-      child: card,
-    )
-        : LongPressDraggable<PrintJob>(
-      data: job,
-      feedback: feedback,
-      childWhenDragging: ghost,
-      child: card,
-    );
+        ? Draggable<PrintJob>(data: job, feedback: feedback, childWhenDragging: ghost, child: card)
+        : LongPressDraggable<PrintJob>(data: job, feedback: feedback, childWhenDragging: ghost, child: card);
   }
 }
 
@@ -377,78 +350,72 @@ class _PrintingBannerState extends State<_PrintingBanner> {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.black,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: BoxDecoration(color: AppColors.black, borderRadius: BorderRadius.circular(16)),
       child: job == null
           ? const Text("Bambu Lab A1 · livre. Arrasta uma tarefa para «A imprimir».", style: muted)
           // LayoutBuilder: diz quanto espaço o cartão tem de facto (não o ecrã inteiro)
-          : LayoutBuilder(builder: (context, constraints) {
-        final now = DateTime.now();
-        final progress = job.progressAt(now);
-        final left = job.minutesLeftAt(now);
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final now = DateTime.now();
+                final progress = job.progressAt(now);
+                final left = job.minutesLeftAt(now);
 
-        final info = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text("Bambu Lab A1 · a imprimir", style: muted),
-            const SizedBox(height: 4),
-            Text(
-              widget.title,
-              style: white.copyWith(fontSize: 20, fontWeight: FontWeight.w700),
-            ),
-            Text(
-              job.orderNumber == null
-                  ? "Tarefa manual"
-                  : "Encomenda #${job.orderNumber}",
-              style: muted,
-            ),
-          ],
-        );
-        final bar = Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Text("${(progress * 100).round()}%",
-                    style: white.copyWith(fontWeight: FontWeight.w700)),
-                const Spacer(),
-                Text(
-                  left == 0
-                      ? "deve ter acabado"
-                      : "faltam ${left ~/ 60} h ${left % 60} min",
-                  style: muted,
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(
-              value: progress,
-              minHeight: 8,
-              color: AppColors.orange,
-              backgroundColor: Colors.white24,
-              borderRadius: BorderRadius.circular(4),
-            ),
-          ],
-        );
+                final info = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text("Bambu Lab A1 · a imprimir", style: muted),
+                    const SizedBox(height: 4),
+                    Text(widget.title, style: white.copyWith(fontSize: 20, fontWeight: FontWeight.w700)),
+                    Text(job.orderNumber == null ? "Tarefa manual" : "Encomenda #${job.orderNumber}", style: muted),
+                  ],
+                );
+                final bar = Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        Text("${(progress * 100).round()}%", style: white.copyWith(fontWeight: FontWeight.w700)),
+                        const SizedBox(width: 8),
+                        // Expanded: com a letra grande o texto encolhe com reticências em vez de transbordar
+                        Expanded(
+                          child: Text(
+                            left == 0 ? "deve ter acabado" : "faltam ${left ~/ 60} h ${left % 60} min",
+                            style: muted,
+                            textAlign: TextAlign.end,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 8,
+                      color: AppColors.orange,
+                      backgroundColor: Colors.white24,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ],
+                );
 
-        // estreito (telemóvel): um por baixo do outro. Antes, ficavam lado a lado e a barra
-        // tinha 260 px fixos: num ecrã de 375 px o texto ficava sem espaço e partia letra a letra.
-        if (constraints.maxWidth < 560) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [info, const SizedBox(height: 16), bar],
-          );
-        }
-        return Row(
-          children: [
-            Expanded(child: info),
-            const SizedBox(width: 24),
-            SizedBox(width: 260, child: bar),
-          ],
-        );
-      }),
+                // estreito (telemóvel): um por baixo do outro. Antes, ficavam lado a lado e a barra
+                // tinha 260 px fixos: num ecrã de 375 px o texto ficava sem espaço e partia letra a letra.
+                if (constraints.maxWidth < 560) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [info, const SizedBox(height: 16), bar],
+                  );
+                }
+                return Row(
+                  children: [
+                    Expanded(child: info),
+                    const SizedBox(width: 24),
+                    SizedBox(width: 260, child: bar),
+                  ],
+                );
+              },
+            ),
     );
   }
 }

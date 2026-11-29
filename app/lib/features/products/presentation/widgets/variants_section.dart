@@ -207,7 +207,7 @@ class VariantsSection extends ConsumerWidget {
                                           Text(
                                             "custo ${euro(costOf(v))}*",
                                             style: AppTextStyles.mono.copyWith(
-                                              fontSize: 11,
+                                              fontSize: 12,
                                             ),
                                           ),
                                       ],

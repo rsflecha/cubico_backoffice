@@ -47,11 +47,15 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
           final text = _search.trim().toLowerCase();
           final visible = text.isEmpty
               ? list
-              : list.where((c) =>
-          c.name.toLowerCase().contains(text) ||
-              (c.email ?? "").toLowerCase().contains(text) ||
-              (c.instagram ?? "").toLowerCase().contains(text) ||
-              (c.phone ?? "").contains(text)).toList();
+              : list
+                    .where(
+                      (c) =>
+                          c.name.toLowerCase().contains(text) ||
+                          (c.email ?? "").toLowerCase().contains(text) ||
+                          (c.instagram ?? "").toLowerCase().contains(text) ||
+                          (c.phone ?? "").contains(text),
+                    )
+                    .toList();
 
           return ListView(
             padding: const EdgeInsets.all(24),
@@ -65,18 +69,9 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
               ),
               const SizedBox(height: 16),
               if (visible.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Text("Nenhum cliente encontrado."),
-                )
+                const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text("Nenhum cliente encontrado."))
               else
-                Card(
-                  child: Column(
-                    children: [
-                      for (final c in visible) _tile(c, orders),
-                    ],
-                  ),
-                ),
+                Card(child: Column(children: [for (final c in visible) _tile(c, orders)])),
             ],
           );
         },
@@ -102,16 +97,20 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
       title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),
       // uma linha só: um email comprido partia a meio ("exem / plo.pt")
       subtitle: Text(contact ?? "Sem contacto", maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(euro(spent), style: AppTextStyles.mono.copyWith(fontWeight: FontWeight.w700)),
-          Text(
-            mine.length == 1 ? "1 encomenda" : "${mine.length} encomendas",
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
+      // FittedBox: o total e o nº de encomendas cabem na altura da linha também com a letra grande
+      trailing: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(euro(spent), style: AppTextStyles.mono.copyWith(fontWeight: FontWeight.w700)),
+            Text(
+              mine.length == 1 ? "1 encomenda" : "${mine.length} encomendas",
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
       ),
       onTap: () => context.push("/customers/${c.id}"),
     );

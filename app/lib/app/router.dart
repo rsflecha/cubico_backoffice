@@ -14,9 +14,9 @@ import 'package:cubico_backoffice/features/products/presentation/products_screen
 import 'package:cubico_backoffice/features/settings/presentation/settings_screen.dart';
 import 'package:cubico_backoffice/features/stock/presentation/filament_stock_screen.dart';
 import 'package:cubico_backoffice/features/stock/presentation/stock_screen.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:cubico_backoffice/features/orders/presentation/order_detail_screen.dart';
 import 'package:cubico_backoffice/features/products/presentation/product_form_screen.dart';
@@ -29,6 +29,24 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: "/dashboard",
     refreshListenable: sessionChanges,
+    // um endereço que não existe (um link errado na web: /#/xpto): página em português
+    // com o caminho de volta, em vez do ecrã de erro do GoRouter (em inglês)
+    errorBuilder: (context, state) => Scaffold(
+      appBar: AppBar(title: const Text("Página não encontrada")),
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text("Esta página não existe."),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => context.go("/dashboard"),
+              child: const Text("Ir para o Dashboard"),
+            ),
+          ],
+        ),
+      ),
+    ),
     redirect: (context, state) {
       final user = ref.read(sessionProvider);
       final atLogin = state.matchedLocation == "/login";

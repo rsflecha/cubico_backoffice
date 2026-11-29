@@ -306,6 +306,7 @@ class _ComponentFormState extends ConsumerState<_ComponentForm> {
                 ),
               ),
               IconButton(
+                tooltip: "Fechar",
                 onPressed: widget.onClose,
                 icon: const Icon(Icons.close),
               ),

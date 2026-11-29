@@ -606,6 +606,7 @@ class CostCardState extends ConsumerState<CostCard> {
       children: [
         Expanded(child: Text("${_withSize(c)} · ${euroPer(_calc.componentUnitCost(c), "un.", decimals: 3)}")),
         IconButton(
+          tooltip: "Tirar um",
           icon: const Icon(Icons.remove),
           iconSize: 18,
           visualDensity: VisualDensity.compact,
@@ -613,6 +614,7 @@ class CostCardState extends ConsumerState<CostCard> {
         ),
         Text("$qty", style: AppTextStyles.mono),
         IconButton(
+          tooltip: "Juntar um",
           icon: const Icon(Icons.add),
           iconSize: 18,
           visualDensity: VisualDensity.compact,

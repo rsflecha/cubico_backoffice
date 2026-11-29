@@ -473,6 +473,7 @@ class _FilamentFormState extends ConsumerState<_FilamentForm> {
                 ),
               ),
               IconButton(
+                tooltip: "Fechar",
                 onPressed: widget.onClose,
                 icon: const Icon(Icons.close),
               ),

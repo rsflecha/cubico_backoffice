@@ -70,10 +70,13 @@ Future<void> _settle(WidgetTester tester) async {
 
 /// Percorre [routes] num tamanho e devolve "rota: problema" para cada erro de desenho.
 Future<List<String>> _scan(WidgetTester tester, Size size, Notifier<AppUser?> Function() session,
-    List<String> routes) async {
+    List<String> routes, {double textScale = 1}) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  // a letra do telemóvel ("Tamanho do texto" nas definições): 2 = 200 %
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
   final problems = <String>[];
   var route = "(arranque)";
@@ -163,6 +166,15 @@ void main() {
       final problems = await _scan(tester, _sizes[name]!, _Staff.new, _staffRoutes);
       // ignore: avoid_print
       print("\n### colaborador · $name: ${problems.length} problema(s)\n${problems.join("\n")}");
+      expect(problems, isEmpty);
+    });
+  }
+  // letra a 200 % (acessibilidade): nada pode transbordar nem cortar
+  for (final name in ["iPhone 390×844", "portátil 1366×768"]) {
+    testWidgets("administrador · letra a 200 % · $name", (tester) async {
+      final problems = await _scan(tester, _sizes[name]!, _Admin.new, _adminRoutes, textScale: 2);
+      // ignore: avoid_print
+      print("\n### letra a 200 % · $name: ${problems.length} problema(s)\n${problems.join("\n")}");
       expect(problems, isEmpty);
     });
   }

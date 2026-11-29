@@ -336,7 +336,7 @@ class DashboardScreen extends ConsumerWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 44,
-              getTitlesWidget: (value, meta) => Text("${value.toInt()} €", style: const TextStyle(fontSize: 11)),
+              getTitlesWidget: (value, meta) => Text("${value.toInt()} €", style: const TextStyle(fontSize: 12)),
             ),
           ),
           bottomTitles: AxisTitles(
@@ -354,7 +354,7 @@ class DashboardScreen extends ConsumerWidget {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     shortDate(start.add(Duration(days: value.toInt()))),
-                    style: const TextStyle(fontSize: 11),
+                    style: const TextStyle(fontSize: 12),
                   ),
                 );
               },

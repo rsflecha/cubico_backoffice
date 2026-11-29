@@ -23,8 +23,7 @@ class OrdersScreen extends ConsumerWidget {
     final channelFilter = ref.watch(orderChannelFilterProvider);
 
     // o nome do canal a partir do id: 1 → "Etsy"
-    String channelName(int id) =>
-        channels.where((c) => c.id == id).firstOrNull?.name ?? "—";
+    String channelName(int id) => channels.where((c) => c.id == id).firstOrNull?.name ?? "—";
 
     // passa nos três filtros: estado, canal e pesquisa
     bool matches(Order o) {
@@ -53,10 +52,7 @@ class OrdersScreen extends ConsumerWidget {
                     onPressed: () => context.push("/orders/new"),
                     // a cor vai no próprio ícone: a AppBar pinta os ícones das
                     // actions de escuro, e ficava escuro sobre o fundo escuro
-                    icon: Icon(
-                      Icons.add,
-                      color: Theme.of(context).colorScheme.onPrimary,
-                    ),
+                    icon: Icon(Icons.add, color: Theme.of(context).colorScheme.onPrimary),
                   )
                 : FilledButton.icon(
                     onPressed: () => context.push("/orders/new"),
@@ -72,281 +68,223 @@ class OrdersScreen extends ConsumerWidget {
           const EtsySyncBar(),
           Expanded(
             child: orders.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(child: Text("Erro: $error")),
-        data: (list) {
-          // só as do estado escolhido (ou todas)
-          final visible = list.where(matches).toList();
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, stack) => Center(child: Text("Erro: $error")),
+              data: (list) {
+                // só as do estado escolhido (ou todas)
+                final visible = list.where(matches).toList();
 
-          final chips = [
-            ChoiceChip(
-              label: Text("Todas · ${list.length}"),
-              selected: selected == null,
-              onSelected: (_) =>
-                  ref.read(selectedOrderStatusProvider.notifier).select(null),
-            ),
-            for (final status in OrderStatus.values)
-              ChoiceChip(
-                label: Text(
-                  "${status.pluralLabel} · "
-                  "${list.where((o) => o.status == status).length}",
-                ),
-                selected: selected == status,
-                onSelected: (_) => ref
-                    .read(selectedOrderStatusProvider.notifier)
-                    .select(status),
-              ),
-          ];
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // no telemóvel: Estado e Canal em dois menus de escolha, lado a lado,
-              // e a pesquisa por baixo, à largura toda
-              // (os chips ocupavam 4 linhas, ou uma fila escondida para o lado)
-              if (isPhone) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<OrderStatus?>(
-                          // a key muda com o filtro: se mudar noutro sítio, o menu acompanha
-                          key: ValueKey(selected),
-                          initialValue: selected,
-                          isExpanded:
-                              true, // textos compridos acabam em "…" em vez de transbordar
-                          decoration: const InputDecoration(
-                            labelText: "Estado",
-                          ),
-                          items: [
-                            DropdownMenuItem(
-                              value: null,
-                              child: Text("Todas · ${list.length}"),
-                            ),
-                            for (final status in OrderStatus.values)
-                              DropdownMenuItem(
-                                value: status,
-                                child: Text(
-                                  "${status.pluralLabel} · "
-                                  "${list.where((o) => o.status == status).length}",
-                                ),
-                              ),
-                          ],
-                          onChanged: (status) => ref
-                              .read(selectedOrderStatusProvider.notifier)
-                              .select(status),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: DropdownButtonFormField<int?>(
-                          key: ValueKey(channelFilter),
-                          initialValue: channelFilter,
-                          isExpanded: true,
-                          decoration: const InputDecoration(labelText: "Canal"),
-                          items: [
-                            const DropdownMenuItem(
-                              value: null,
-                              child: Text("Todos"),
-                            ),
-                            for (final c in channels)
-                              DropdownMenuItem(
-                                value: c.id,
-                                child: Text(c.name),
-                              ),
-                          ],
-                          onChanged: (id) => ref
-                              .read(orderChannelFilterProvider.notifier)
-                              .select(id),
-                        ),
-                      ),
-                    ],
+                final chips = [
+                  ChoiceChip(
+                    label: Text("Todas · ${list.length}"),
+                    selected: selected == null,
+                    onSelected: (_) => ref.read(selectedOrderStatusProvider.notifier).select(null),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: TextFormField(
-                    initialValue: search,
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.search),
-                      hintText: "Nº, cliente ou referência Etsy",
+                  for (final status in OrderStatus.values)
+                    ChoiceChip(
+                      label: Text(
+                        "${status.pluralLabel} · "
+                        "${list.where((o) => o.status == status).length}",
+                      ),
+                      selected: selected == status,
+                      onSelected: (_) => ref.read(selectedOrderStatusProvider.notifier).select(status),
                     ),
-                    onChanged: (text) =>
-                        ref.read(orderSearchProvider.notifier).set(text),
-                  ),
-                ),
-              ] else ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                  child: Wrap(spacing: 8, runSpacing: 8, children: chips),
-                ),
+                ];
 
-                // pesquisa e filtro por canal
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // no telemóvel: Estado e Canal em dois menus de escolha, lado a lado,
+                    // e a pesquisa por baixo, à largura toda
+                    // (os chips ocupavam 4 linhas, ou uma fila escondida para o lado)
+                    if (isPhone) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: DropdownButtonFormField<OrderStatus?>(
+                                // a key muda com o filtro: se mudar noutro sítio, o menu acompanha
+                                key: ValueKey(selected),
+                                initialValue: selected,
+                                isExpanded: true, // textos compridos acabam em "…" em vez de transbordar
+                                decoration: const InputDecoration(labelText: "Estado"),
+                                items: [
+                                  DropdownMenuItem(value: null, child: Text("Todas · ${list.length}")),
+                                  for (final status in OrderStatus.values)
+                                    DropdownMenuItem(
+                                      value: status,
+                                      child: Text(
+                                        "${status.pluralLabel} · "
+                                        "${list.where((o) => o.status == status).length}",
+                                      ),
+                                    ),
+                                ],
+                                onChanged: (status) => ref.read(selectedOrderStatusProvider.notifier).select(status),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: DropdownButtonFormField<int?>(
+                                key: ValueKey(channelFilter),
+                                initialValue: channelFilter,
+                                isExpanded: true,
+                                decoration: const InputDecoration(labelText: "Canal"),
+                                items: [
+                                  const DropdownMenuItem(value: null, child: Text("Todos")),
+                                  for (final c in channels) DropdownMenuItem(value: c.id, child: Text(c.name)),
+                                ],
+                                onChanged: (id) => ref.read(orderChannelFilterProvider.notifier).select(id),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                         child: TextFormField(
                           initialValue: search,
                           decoration: const InputDecoration(
                             prefixIcon: Icon(Icons.search),
                             hintText: "Nº, cliente ou referência Etsy",
                           ),
-                          onChanged: (text) =>
-                              ref.read(orderSearchProvider.notifier).set(text),
+                          onChanged: (text) => ref.read(orderSearchProvider.notifier).set(text),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      DropdownButton<int?>(
-                        value: channelFilter,
-                        items: [
-                          const DropdownMenuItem(
-                            value: null,
-                            child: Text("Canal: todos"),
-                          ),
-                          for (final c in channels)
-                            DropdownMenuItem(value: c.id, child: Text(c.name)),
-                        ],
-                        onChanged: (id) => ref
-                            .read(orderChannelFilterProvider.notifier)
-                            .select(id),
+                    ] else ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        child: Wrap(spacing: 8, runSpacing: 8, children: chips),
+                      ),
+
+                      // pesquisa e filtro por canal
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: TextFormField(
+                                initialValue: search,
+                                decoration: const InputDecoration(
+                                  prefixIcon: Icon(Icons.search),
+                                  hintText: "Nº, cliente ou referência Etsy",
+                                ),
+                                onChanged: (text) => ref.read(orderSearchProvider.notifier).set(text),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            DropdownButton<int?>(
+                              value: channelFilter,
+                              items: [
+                                const DropdownMenuItem(value: null, child: Text("Canal: todos")),
+                                for (final c in channels) DropdownMenuItem(value: c.id, child: Text(c.name)),
+                              ],
+                              onChanged: (id) => ref.read(orderChannelFilterProvider.notifier).select(id),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
-                  ),
-                ),
-              ],
 
-              // a tabela, ou uma mensagem se não houver nenhuma
-              Expanded(
-                child: visible.isEmpty
-                    ? const Center(
-                        child: Text(
-                          "Nenhuma encomenda corresponde aos filtros.",
-                        ),
-                      )
-                    : isPhone
-                    ? ListView.separated(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: visible.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 8),
-                        itemBuilder: (context, i) => _OrderCard(
-                          order: visible[i],
-                          channelName: channelName(visible[i].channelId),
-                          canSeeCosts: canSeeCosts,
-                          deadline: _deadline(visible[i]),
-                        ),
-                      )
-                    : LayoutBuilder(
-                        builder: (context, constraints) => SingleChildScrollView(
-                          padding: const EdgeInsets.all(16),
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minWidth: constraints.maxWidth - 32,
+                    // a tabela, ou uma mensagem se não houver nenhuma
+                    Expanded(
+                      child: visible.isEmpty
+                          ? const Center(child: Text("Nenhuma encomenda corresponde aos filtros."))
+                          : isPhone
+                          ? ListView.separated(
+                              padding: const EdgeInsets.all(16),
+                              itemCount: visible.length,
+                              separatorBuilder: (_, _) => const SizedBox(height: 8),
+                              itemBuilder: (context, i) => _OrderCard(
+                                order: visible[i],
+                                channelName: channelName(visible[i].channelId),
+                                canSeeCosts: canSeeCosts,
+                                deadline: _deadline(visible[i]),
                               ),
-                              child: DataTable(
-                                showCheckboxColumn: false,
-                                columnSpacing: 24,
-                                horizontalMargin: 12,
-                                columns: [
-                                  const DataColumn(label: Text("Nº")),
-                                  const DataColumn(label: Text("Data")),
-                                  const DataColumn(label: Text("Cliente")),
-                                  const DataColumn(label: Text("Canal")),
-                                  const DataColumn(
-                                    label: Text("Artigos"),
-                                    numeric: true,
-                                  ),
-                                  const DataColumn(label: Text("Estado")),
-                                  const DataColumn(label: Text("Pagamento")),
-                                  const DataColumn(label: Text("Prazo")),
-                                  const DataColumn(
-                                    label: Text("Total"),
-                                    numeric: true,
-                                  ),
-                                  if (canSeeCosts)
-                                    const DataColumn(
-                                      label: Text("Lucro"),
-                                      numeric: true,
-                                    ),
-                                ],
-                                rows: [
-                                  for (final o in visible)
-                                    DataRow(
-                                      onSelectChanged: (_) =>
-                                          context.push("/orders/${o.id}"),
-                                      // as atrasadas ficam com o fundo avermelhado
-                                      color: o.isOverdue
-                                          ? WidgetStatePropertyAll(
-                                              Colors.red.withValues(
-                                                alpha: 0.06,
-                                              ),
-                                            )
-                                          : null,
-                                      cells: [
-                                        DataCell(
-                                          Text(
-                                            "#${o.orderNumber}",
-                                            style: AppTextStyles.mono.copyWith(
-                                              color: AppColors.orange,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                        DataCell(Text(shortDate(o.createdAt))),
-                                        DataCell(Text(o.customerName)),
-                                        DataCell(
-                                          Text(channelName(o.channelId)),
-                                        ),
-                                        DataCell(Text("${o.itemCount}")),
-                                        DataCell(_StatusBadge(o.status)),
-                                        DataCell(
-                                          Text(
-                                            o.paymentStatus.label,
-                                            style: TextStyle(
-                                              color: o.paymentStatus.color,
-                                            ),
-                                          ),
-                                        ),
-                                        DataCell(_deadline(o)),
-                                        DataCell(
-                                          Text(
-                                            euro(o.total),
-                                            style: AppTextStyles.mono.copyWith(
-                                              color:
-                                                  o.status ==
-                                                      OrderStatus.cancelled
-                                                  ? AppColors.textMuted
-                                                  : null,
-                                            ),
-                                          ),
-                                        ),
-                                        if (canSeeCosts)
-                                          DataCell(
-                                            Text(
-                                              euro(o.profit),
-                                              style: AppTextStyles.mono
-                                                  .copyWith(
-                                                    color: profitColor(o),
+                            )
+                          : LayoutBuilder(
+                              builder: (context, constraints) => SingleChildScrollView(
+                                padding: const EdgeInsets.all(16),
+                                child: SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(minWidth: constraints.maxWidth - 32),
+                                    child: DataTable(
+                                      showCheckboxColumn: false,
+                                      columnSpacing: 24,
+                                      horizontalMargin: 12,
+                                      columns: [
+                                        const DataColumn(label: Text("Nº")),
+                                        const DataColumn(label: Text("Data")),
+                                        const DataColumn(label: Text("Cliente")),
+                                        const DataColumn(label: Text("Canal")),
+                                        const DataColumn(label: Text("Artigos"), numeric: true),
+                                        const DataColumn(label: Text("Estado")),
+                                        const DataColumn(label: Text("Pagamento")),
+                                        const DataColumn(label: Text("Prazo")),
+                                        const DataColumn(label: Text("Total"), numeric: true),
+                                        if (canSeeCosts) const DataColumn(label: Text("Lucro"), numeric: true),
+                                      ],
+                                      rows: [
+                                        for (final o in visible)
+                                          DataRow(
+                                            onSelectChanged: (_) => context.push("/orders/${o.id}"),
+                                            // as atrasadas ficam com o fundo avermelhado
+                                            color: o.isOverdue
+                                                ? WidgetStatePropertyAll(Colors.red.withValues(alpha: 0.06))
+                                                : null,
+                                            cells: [
+                                              DataCell(
+                                                Text(
+                                                  "#${o.orderNumber}",
+                                                  style: AppTextStyles.mono.copyWith(
+                                                    color: AppColors.orange,
+                                                    fontWeight: FontWeight.w600,
                                                   ),
-                                            ),
+                                                ),
+                                              ),
+                                              DataCell(Text(shortDate(o.createdAt))),
+                                              DataCell(Text(o.customerName)),
+                                              DataCell(Text(channelName(o.channelId))),
+                                              DataCell(Text("${o.itemCount}")),
+                                              DataCell(_StatusBadge(o.status)),
+                                              DataCell(
+                                                Text(
+                                                  o.paymentStatus.label,
+                                                  style: TextStyle(color: o.paymentStatus.color),
+                                                ),
+                                              ),
+                                              DataCell(_deadline(o)),
+                                              DataCell(
+                                                Text(
+                                                  euro(o.total),
+                                                  style: AppTextStyles.mono.copyWith(
+                                                    color: o.status == OrderStatus.cancelled
+                                                        ? AppColors.textMuted
+                                                        : null,
+                                                  ),
+                                                ),
+                                              ),
+                                              if (canSeeCosts)
+                                                DataCell(
+                                                  Text(
+                                                    euro(o.profit),
+                                                    style: AppTextStyles.mono.copyWith(color: profitColor(o)),
+                                                  ),
+                                                ),
+                                            ],
                                           ),
                                       ],
                                     ),
-                                ],
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                      ),
-              ),
-            ],
-          );
-        },
-      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -360,10 +298,7 @@ class OrdersScreen extends ConsumerWidget {
     if (o.isOverdue) {
       return Text(
         "${shortDate(deadline)} · atrasada",
-        style: const TextStyle(
-          color: AppColors.danger,
-          fontWeight: FontWeight.w600,
-        ),
+        style: const TextStyle(color: AppColors.danger, fontWeight: FontWeight.w600),
       );
     }
     return Text(shortDate(deadline));
@@ -375,12 +310,7 @@ class OrdersScreen extends ConsumerWidget {
 ///   13 nov · Etsy · 2 artigos     lucro 25,40 €
 ///   [Pendente]  Pago                 Prazo 17 nov
 class _OrderCard extends StatelessWidget {
-  const _OrderCard({
-    required this.order,
-    required this.channelName,
-    required this.canSeeCosts,
-    required this.deadline,
-  });
+  const _OrderCard({required this.order, required this.channelName, required this.canSeeCosts, required this.deadline});
 
   final Order order;
   final String channelName;
@@ -396,14 +326,8 @@ class _OrderCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       // as atrasadas ficam com o fundo avermelhado, como na tabela
-      color: o.isOverdue
-          ? Color.alphaBlend(
-              Colors.red.withValues(alpha: 0.06),
-              Theme.of(context).cardColor,
-            )
-          : null,
-      clipBehavior:
-          Clip.antiAlias, // o efeito do toque fica dentro dos cantos redondos
+      color: o.isOverdue ? Color.alphaBlend(Colors.red.withValues(alpha: 0.06), Theme.of(context).cardColor) : null,
+      clipBehavior: Clip.antiAlias, // o efeito do toque fica dentro dos cantos redondos
       child: InkWell(
         onTap: () => context.push("/orders/${o.id}"),
         child: Padding(
@@ -415,17 +339,13 @@ class _OrderCard extends StatelessWidget {
                 children: [
                   Text(
                     "#${o.orderNumber}",
-                    style: AppTextStyles.mono.copyWith(
-                      color: AppColors.orange,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppTextStyles.mono.copyWith(color: AppColors.orange, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       o.customerName,
-                      overflow: TextOverflow
-                          .ellipsis, // nomes compridos acabam em "…"
+                      overflow: TextOverflow.ellipsis, // nomes compridos acabam em "…"
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),
@@ -451,30 +371,23 @@ class _OrderCard extends StatelessWidget {
                   if (canSeeCosts)
                     Text(
                       "lucro ${euro(o.profit)}",
-                      style: AppTextStyles.mono.copyWith(
-                        fontSize: 12,
-                        color: profitColor(o),
-                      ),
+                      style: AppTextStyles.mono.copyWith(fontSize: 12, color: profitColor(o)),
                     ),
                 ],
               ),
               const SizedBox(height: 8),
-              Row(
+              // Wrap e não Row: com a letra grande (acessibilidade) o prazo passa para a linha de baixo
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   _StatusBadge(o.status),
-                  const SizedBox(width: 8),
-                  Text(
-                    o.paymentStatus.label,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: o.paymentStatus.color,
-                    ),
-                  ),
-                  const Spacer(),
+                  Text(o.paymentStatus.label, style: TextStyle(fontSize: 12, color: o.paymentStatus.color)),
                   if (o.shipByDate != null)
                     DefaultTextStyle.merge(
                       style: const TextStyle(fontSize: 12),
-                      child: Row(children: [const Text("Prazo "), deadline]),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [const Text("Prazo "), deadline]),
                     ),
                 ],
               ),
@@ -496,17 +409,10 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: status.color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-      ),
+      decoration: BoxDecoration(color: status.color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
       child: Text(
         status.label,
-        style: TextStyle(
-          color: status.color,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
+        style: TextStyle(color: status.color, fontSize: 12, fontWeight: FontWeight.w600),
       ),
     );
   }
