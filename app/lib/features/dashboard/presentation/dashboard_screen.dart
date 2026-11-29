@@ -11,6 +11,7 @@ import 'package:cubico_backoffice/features/dashboard/presentation/investment_car
 import 'package:cubico_backoffice/features/dashboard/presentation/sales_chart.dart';
 import 'package:cubico_backoffice/features/dashboard/presentation/widgets/channel_donut.dart';
 import 'package:cubico_backoffice/features/dashboard/presentation/widgets/dashboard_panel.dart';
+import 'package:cubico_backoffice/features/dashboard/presentation/widgets/equal_height_row.dart';
 import 'package:cubico_backoffice/features/dashboard/presentation/widgets/kpi_card.dart';
 import 'package:cubico_backoffice/features/dashboard/presentation/widgets/recent_activity_list.dart';
 import 'package:cubico_backoffice/features/dashboard/presentation/widgets/top_products_bars.dart';
@@ -196,16 +197,10 @@ class _Body extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = constraints.maxWidth >= DashboardScreen._twoColumns;
-        // dois cartões lado a lado no ecrã grande; um por baixo do outro no estreito
+        // dois cartões lado a lado no ecrã grande, com a altura do mais alto (pedido do
+        // Rui, 2026-11-29); um por baixo do outro no estreito
         Widget pair(Widget a, Widget b, {int flexA = 1, int flexB = 1}) => wide
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: flexA, child: a),
-                  const SizedBox(width: AppSpacing.lg),
-                  Expanded(flex: flexB, child: b),
-                ],
-              )
+            ? EqualHeightRow(flexes: [flexA, flexB], gap: AppSpacing.lg, children: [a, b])
             : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [a, gap, b]);
 
         return ListView(
