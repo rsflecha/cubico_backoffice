@@ -18,6 +18,7 @@ class KpiCard extends StatelessWidget {
     this.alert = false,
     this.negative = false,
     this.compact = false,
+    this.onTap,
   });
 
   final String label;
@@ -43,6 +44,10 @@ class KpiCard extends StatelessWidget {
   /// Telemóvel: ícone mais pequeno e sem a linha pequena (fica só a tendência).
   final bool compact;
 
+  /// Tocar no cartão: abre a lista que está por trás do número. null = não abre nada
+  /// (e então não tem a seta nem o efeito do toque).
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -51,10 +56,7 @@ class KpiCard extends StatelessWidget {
     final muted = alert ? scheme.onErrorContainer : scheme.onSurfaceVariant;
     final iconSize = compact ? 32.0 : 40.0;
 
-    return Card(
-      margin: EdgeInsets.zero, // o espaço entre cartões é o da grelha
-      color: alert ? scheme.errorContainer : null,
-      child: ConstrainedBox(
+    final content = ConstrainedBox(
         // altura mínima igual: os cartões sem tendência não ficam mais baixos que os vizinhos
         constraints: BoxConstraints(minHeight: compact ? 96 : 120),
         child: Padding(
@@ -94,24 +96,36 @@ class KpiCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
-              // o quadrado do ícone: dourado do tema; em alerta, a cor de erro
-              Container(
-                width: iconSize,
-                height: iconSize,
-                decoration: BoxDecoration(
-                  color: alert ? scheme.error : scheme.secondaryContainer,
-                  borderRadius: AppRadius.medium,
-                ),
-                child: Icon(
-                  icon,
-                  size: iconSize * 0.55,
-                  color: alert ? scheme.onError : scheme.onSecondaryContainer,
-                ),
+              Column(
+                children: [
+                  // o quadrado do ícone: dourado do tema; em alerta, a cor de erro
+                  Container(
+                    width: iconSize,
+                    height: iconSize,
+                    decoration: BoxDecoration(
+                      color: alert ? scheme.error : scheme.secondaryContainer,
+                      borderRadius: AppRadius.medium,
+                    ),
+                    child: Icon(
+                      icon,
+                      size: iconSize * 0.55,
+                      color: alert ? scheme.onError : scheme.onSecondaryContainer,
+                    ),
+                  ),
+                  // a seta diz que o cartão abre alguma coisa
+                  if (onTap != null) Icon(Icons.chevron_right, size: 20, color: muted),
+                ],
               ),
             ],
           ),
         ),
-      ),
+      );
+
+    return Card(
+      margin: EdgeInsets.zero, // o espaço entre cartões é o da grelha
+      color: alert ? scheme.errorContainer : null,
+      clipBehavior: Clip.antiAlias, // o efeito do toque fica dentro dos cantos redondos
+      child: onTap == null ? content : InkWell(onTap: onTap, child: content),
     );
   }
 }

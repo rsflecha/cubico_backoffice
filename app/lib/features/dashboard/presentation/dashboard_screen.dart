@@ -16,6 +16,7 @@ import 'package:cubico_backoffice/features/dashboard/presentation/widgets/kpi_ca
 import 'package:cubico_backoffice/features/dashboard/presentation/widgets/recent_activity_list.dart';
 import 'package:cubico_backoffice/features/dashboard/presentation/widgets/top_products_bars.dart';
 import 'package:cubico_backoffice/features/orders/domain/order.dart';
+import 'package:cubico_backoffice/features/orders/domain/order_quick_filter.dart';
 import 'package:cubico_backoffice/features/orders/presentation/order_labels.dart';
 import 'package:cubico_backoffice/features/orders/presentation/orders_providers.dart';
 import 'package:cubico_backoffice/features/orders/presentation/widgets/status_badge.dart';
@@ -257,6 +258,15 @@ class _Kpis extends ConsumerWidget {
     final pending = orders.where((o) => o.status == OrderStatus.pending || o.status == OrderStatus.inProduction);
     final overdue = orders.where((o) => o.isOverdueAt(now)).length;
 
+    // tocar num número abre a lista que está por trás dele, com o filtro da MESMA regra
+    // (order_quick_filter.dart): o número do cartão e o tamanho da lista batem
+    void openOrders(OrderQuickFilter filter) {
+      ref.read(orderQuickFilterProvider.notifier).select(filter);
+      context.go("/orders");
+    }
+
+    void thisMonth() => openOrders(OrderQuickFilter.thisMonth);
+
     final cards = <Widget>[
       if (canSeeCosts) ...[
         KpiCard(
@@ -266,6 +276,7 @@ class _Kpis extends ConsumerWidget {
           note: vsBefore(euro(before.sales)),
           trendPct: changePct(month.sales, before.sales),
           compact: compact,
+          onTap: thisMonth,
         ),
         KpiCard(
           label: "Lucro do mês",
@@ -275,6 +286,7 @@ class _Kpis extends ConsumerWidget {
           trendPct: changePct(month.profit, before.profit),
           negative: month.profit < 0,
           compact: compact,
+          onTap: thisMonth,
         ),
         KpiCard(
           label: "Encomendas do mês",
@@ -283,6 +295,7 @@ class _Kpis extends ConsumerWidget {
           note: vsBefore("${before.orders}"),
           trendPct: changePct(month.orders.toDouble(), before.orders.toDouble()),
           compact: compact,
+          onTap: thisMonth,
         ),
         KpiCard(
           label: "Valor médio por encomenda",
@@ -291,12 +304,14 @@ class _Kpis extends ConsumerWidget {
           note: avgBefore == null ? null : vsBefore(euro(avgBefore)),
           trendPct: avg == null || avgBefore == null ? null : changePct(avg, avgBefore),
           compact: compact,
+          onTap: thisMonth,
         ),
         KpiCard(
           label: "Custos fixos do mês",
           value: fixedCosts == null ? "—" : euro(fixedCosts),
           icon: Icons.receipt_outlined,
           compact: compact,
+          onTap: () => context.go("/costs?tab=fixos"), // Custos e preços → Margens e custos fixos
         ),
         KpiCard(
           label: "Lucro depois dos fixos",
@@ -304,15 +319,23 @@ class _Kpis extends ConsumerWidget {
           icon: Icons.account_balance_wallet_outlined,
           negative: netProfit != null && netProfit < 0,
           compact: compact,
+          onTap: thisMonth,
         ),
       ],
-      KpiCard(label: "Por fazer", value: "${pending.length}", icon: Icons.print_outlined, compact: compact),
+      KpiCard(
+        label: "Por fazer",
+        value: "${pending.length}",
+        icon: Icons.print_outlined,
+        compact: compact,
+        onTap: () => openOrders(OrderQuickFilter.toDo),
+      ),
       KpiCard(
         label: "Atrasadas",
         value: "$overdue",
         icon: Icons.schedule,
         alert: overdue > 0,
         compact: compact,
+        onTap: () => openOrders(OrderQuickFilter.overdue),
       ),
     ];
 

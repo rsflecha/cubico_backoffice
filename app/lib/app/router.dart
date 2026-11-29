@@ -164,7 +164,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: "/costs",
-                builder: (context, state) => const CostsScreen(),
+                builder: (context, state) =>
+                    CostsScreen(initialTab: CostsScreen.tabFromQuery(state.uri.queryParameters["tab"])),
               ),
             ],
           ),

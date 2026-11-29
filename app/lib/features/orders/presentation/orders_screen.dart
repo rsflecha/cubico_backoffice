@@ -21,12 +21,15 @@ class OrdersScreen extends ConsumerWidget {
     final selected = ref.watch(selectedOrderStatusProvider);
     final search = ref.watch(orderSearchProvider);
     final channelFilter = ref.watch(orderChannelFilterProvider);
+    final quick = ref.watch(orderQuickFilterProvider); // veio de um KPI do Dashboard
+    final now = DateTime.now();
 
     // o nome do canal a partir do id: 1 → "Etsy"
     String channelName(int id) => channels.where((c) => c.id == id).firstOrNull?.name ?? "—";
 
-    // passa nos três filtros: estado, canal e pesquisa
+    // passa nos filtros: o do KPI, estado, canal e pesquisa
     bool matches(Order o) {
+      if (quick != null && !quick.matches(o, now)) return false;
       if (selected != null && o.status != selected) return false;
       if (channelFilter != null && o.channelId != channelFilter) return false;
 
@@ -94,6 +97,18 @@ class OrdersScreen extends ConsumerWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // o filtro que veio do Dashboard, à vista: sem ele não se percebia
+                    // porque a lista estava mais curta
+                    if (quick != null)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        child: InputChip(
+                          avatar: const Icon(Icons.filter_alt_outlined, size: 18),
+                          label: Text(quick.label),
+                          onDeleted: () => ref.read(orderQuickFilterProvider.notifier).select(null),
+                          deleteButtonTooltipMessage: "Tirar o filtro «${quick.label}»",
+                        ),
+                      ),
                     // no telemóvel: Estado e Canal em dois menus de escolha, lado a lado,
                     // e a pesquisa por baixo, à largura toda
                     // (os chips ocupavam 4 linhas, ou uma fila escondida para o lado)

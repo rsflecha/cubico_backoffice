@@ -4,6 +4,7 @@ import 'package:cubico_backoffice/features/orders/data/api_order_repository.dart
 import 'package:cubico_backoffice/features/orders/data/demo_order_repository.dart';
 import 'package:cubico_backoffice/features/orders/domain/order.dart';
 import 'package:cubico_backoffice/features/orders/domain/order_event.dart';
+import 'package:cubico_backoffice/features/orders/domain/order_quick_filter.dart';
 import 'package:cubico_backoffice/features/orders/domain/order_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -41,6 +42,25 @@ final selectedOrderStatusProvider =
     NotifierProvider<SelectedOrderStatusNotifier, OrderStatus?>(
       SelectedOrderStatusNotifier.new,
     );
+
+/// O filtro que veio de um KPI do Dashboard («Este mês», «Por fazer», «Atrasadas»).
+/// null = nenhum. Escolher um tira o estado e o canal, para a lista bater com o número.
+class OrderQuickFilterNotifier extends Notifier<OrderQuickFilter?> {
+  @override
+  OrderQuickFilter? build() => null;
+
+  void select(OrderQuickFilter? filter) {
+    state = filter;
+    if (filter != null) {
+      ref.read(selectedOrderStatusProvider.notifier).select(null);
+      ref.read(orderChannelFilterProvider.notifier).select(null);
+    }
+  }
+}
+
+final orderQuickFilterProvider = NotifierProvider<OrderQuickFilterNotifier, OrderQuickFilter?>(
+  OrderQuickFilterNotifier.new,
+);
 
 /// Guarda o texto da pesquisa. "" = sem pesquisa.
 class OrderSearchNotifier extends Notifier<String> {
