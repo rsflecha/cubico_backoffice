@@ -432,11 +432,18 @@ function createSupplierPurchase(array $data, ?int $userId): int
 function updateSupplierPurchase(int $id, array $data, ?int $userId): void
 {
     stockInTransaction(function (PDO $pdo) use ($id, $data, $userId): void {
-        $st = $pdo->prepare('SELECT purchase_date FROM supplier_purchases WHERE id = ? FOR UPDATE');
+        $st = $pdo->prepare('SELECT purchase_date, discount FROM supplier_purchases WHERE id = ? FOR UPDATE');
         $st->execute([$id]);
-        $oldDate = $st->fetchColumn();
-        if ($oldDate === false) {
+        $old = $st->fetch();
+        if ($old === false) {
             throw new PurchaseNotFoundException('Essa compra não existe.');
+        }
+        $oldDate = $old['purchase_date'];
+
+        // As apps de Windows e Android v0.3.2 não conhecem o desconto e não mandam o campo:
+        // sem ele, fica o desconto gravado (antes passava a 0 sem ninguém saber).
+        if (!array_key_exists('discount', $data)) {
+            $data['discount'] = (float) $old['discount'];
         }
 
         $d = cleanSupplierPurchase($data, $pdo);

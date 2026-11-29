@@ -118,6 +118,11 @@ try {
     // Desconto (migração 017): 48 − 8 = 40; maior que o total → 422; depois volta a 0
     [$c, , $jd] = call('PUT', "/supplier-purchases/$id", ['discount' => 8] + $edit, $adminToken);
     check('PUT com desconto 8: total 40 e discount 8', $c === 200 && abs((float) ($jd['total'] ?? 0) - 40.0) < 0.005 && (float) ($jd['discount'] ?? -1) === 8.0, [$c, $jd]);
+    // As apps antigas (v0.3.2 Windows e APK) não mandam o campo: o desconto gravado fica
+    $noDiscount = $edit;
+    unset($noDiscount['discount']);
+    [$c, , $jd] = call('PUT', "/supplier-purchases/$id", $noDiscount, $adminToken);
+    check('PUT sem o campo discount: mantém o desconto 8 (total 40)', $c === 200 && (float) ($jd['discount'] ?? -1) === 8.0 && abs((float) ($jd['total'] ?? 0) - 40.0) < 0.005, [$c, $jd]);
     [$c, , $jd] = call('PUT', "/supplier-purchases/$id", ['discount' => 48.01] + $edit, $adminToken);
     check('PUT com desconto maior que o total: 422', $c === 422 && ($jd['error'] ?? '') === 'O desconto não pode ser maior que o total da compra.', [$c, $jd]);
     [$c, , $jd] = call('PUT', "/supplier-purchases/$id", ['discount' => 0] + $edit, $adminToken);
