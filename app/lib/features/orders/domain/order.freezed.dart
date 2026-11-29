@@ -18,7 +18,8 @@ mixin _$Order {
  int get id; int get orderNumber;// o número que se vê: #1042
  int get channelId; String? get externalRef;// nº da encomenda na Etsy
  int? get customerId;// null = sem ficha de cliente
- String get customerName; String? get customerContact; OrderStatus get status; PaymentStatus get paymentStatus; String? get paymentMethod; DeliveryMethod get deliveryMethod; String? get carrierName; String? get trackingCode; double get shippingCharged;// portes que o cliente pagou
+ String get customerName; String? get customerContact; int? get addressId;// a morada de envio (vem da Etsy); uma das moradas do cliente
+ OrderStatus get status; PaymentStatus get paymentStatus; String? get paymentMethod; DeliveryMethod get deliveryMethod; String? get carrierName; String? get trackingCode; double get shippingCharged;// portes que o cliente pagou
  double get shippingPaid;// portes que custaram mesmo
  DateTime? get shipByDate;// prazo de envio
  String? get notes; bool get createdManually; bool get isSeen; DateTime get createdAt; DateTime get updatedAt; List<OrderLine> get lines;
@@ -34,16 +35,16 @@ $OrderCopyWith<Order> get copyWith => _$OrderCopyWithImpl<Order>(this as Order, 
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Order&&(identical(other.id, id) || other.id == id)&&(identical(other.orderNumber, orderNumber) || other.orderNumber == orderNumber)&&(identical(other.channelId, channelId) || other.channelId == channelId)&&(identical(other.externalRef, externalRef) || other.externalRef == externalRef)&&(identical(other.customerId, customerId) || other.customerId == customerId)&&(identical(other.customerName, customerName) || other.customerName == customerName)&&(identical(other.customerContact, customerContact) || other.customerContact == customerContact)&&(identical(other.status, status) || other.status == status)&&(identical(other.paymentStatus, paymentStatus) || other.paymentStatus == paymentStatus)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.deliveryMethod, deliveryMethod) || other.deliveryMethod == deliveryMethod)&&(identical(other.carrierName, carrierName) || other.carrierName == carrierName)&&(identical(other.trackingCode, trackingCode) || other.trackingCode == trackingCode)&&(identical(other.shippingCharged, shippingCharged) || other.shippingCharged == shippingCharged)&&(identical(other.shippingPaid, shippingPaid) || other.shippingPaid == shippingPaid)&&(identical(other.shipByDate, shipByDate) || other.shipByDate == shipByDate)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.createdManually, createdManually) || other.createdManually == createdManually)&&(identical(other.isSeen, isSeen) || other.isSeen == isSeen)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&const DeepCollectionEquality().equals(other.lines, lines));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Order&&(identical(other.id, id) || other.id == id)&&(identical(other.orderNumber, orderNumber) || other.orderNumber == orderNumber)&&(identical(other.channelId, channelId) || other.channelId == channelId)&&(identical(other.externalRef, externalRef) || other.externalRef == externalRef)&&(identical(other.customerId, customerId) || other.customerId == customerId)&&(identical(other.customerName, customerName) || other.customerName == customerName)&&(identical(other.customerContact, customerContact) || other.customerContact == customerContact)&&(identical(other.addressId, addressId) || other.addressId == addressId)&&(identical(other.status, status) || other.status == status)&&(identical(other.paymentStatus, paymentStatus) || other.paymentStatus == paymentStatus)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.deliveryMethod, deliveryMethod) || other.deliveryMethod == deliveryMethod)&&(identical(other.carrierName, carrierName) || other.carrierName == carrierName)&&(identical(other.trackingCode, trackingCode) || other.trackingCode == trackingCode)&&(identical(other.shippingCharged, shippingCharged) || other.shippingCharged == shippingCharged)&&(identical(other.shippingPaid, shippingPaid) || other.shippingPaid == shippingPaid)&&(identical(other.shipByDate, shipByDate) || other.shipByDate == shipByDate)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.createdManually, createdManually) || other.createdManually == createdManually)&&(identical(other.isSeen, isSeen) || other.isSeen == isSeen)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&const DeepCollectionEquality().equals(other.lines, lines));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,id,orderNumber,channelId,externalRef,customerId,customerName,customerContact,status,paymentStatus,paymentMethod,deliveryMethod,carrierName,trackingCode,shippingCharged,shippingPaid,shipByDate,notes,createdManually,isSeen,createdAt,updatedAt,const DeepCollectionEquality().hash(lines)]);
+int get hashCode => Object.hashAll([runtimeType,id,orderNumber,channelId,externalRef,customerId,customerName,customerContact,addressId,status,paymentStatus,paymentMethod,deliveryMethod,carrierName,trackingCode,shippingCharged,shippingPaid,shipByDate,notes,createdManually,isSeen,createdAt,updatedAt,const DeepCollectionEquality().hash(lines)]);
 
 @override
 String toString() {
-  return 'Order(id: $id, orderNumber: $orderNumber, channelId: $channelId, externalRef: $externalRef, customerId: $customerId, customerName: $customerName, customerContact: $customerContact, status: $status, paymentStatus: $paymentStatus, paymentMethod: $paymentMethod, deliveryMethod: $deliveryMethod, carrierName: $carrierName, trackingCode: $trackingCode, shippingCharged: $shippingCharged, shippingPaid: $shippingPaid, shipByDate: $shipByDate, notes: $notes, createdManually: $createdManually, isSeen: $isSeen, createdAt: $createdAt, updatedAt: $updatedAt, lines: $lines)';
+  return 'Order(id: $id, orderNumber: $orderNumber, channelId: $channelId, externalRef: $externalRef, customerId: $customerId, customerName: $customerName, customerContact: $customerContact, addressId: $addressId, status: $status, paymentStatus: $paymentStatus, paymentMethod: $paymentMethod, deliveryMethod: $deliveryMethod, carrierName: $carrierName, trackingCode: $trackingCode, shippingCharged: $shippingCharged, shippingPaid: $shippingPaid, shipByDate: $shipByDate, notes: $notes, createdManually: $createdManually, isSeen: $isSeen, createdAt: $createdAt, updatedAt: $updatedAt, lines: $lines)';
 }
 
 
@@ -54,7 +55,7 @@ abstract mixin class $OrderCopyWith<$Res>  {
   factory $OrderCopyWith(Order value, $Res Function(Order) _then) = _$OrderCopyWithImpl;
 @useResult
 $Res call({
- int id, int orderNumber, int channelId, String? externalRef, int? customerId, String customerName, String? customerContact, OrderStatus status, PaymentStatus paymentStatus, String? paymentMethod, DeliveryMethod deliveryMethod, String? carrierName, String? trackingCode, double shippingCharged, double shippingPaid, DateTime? shipByDate, String? notes, bool createdManually, bool isSeen, DateTime createdAt, DateTime updatedAt, List<OrderLine> lines
+ int id, int orderNumber, int channelId, String? externalRef, int? customerId, String customerName, String? customerContact, int? addressId, OrderStatus status, PaymentStatus paymentStatus, String? paymentMethod, DeliveryMethod deliveryMethod, String? carrierName, String? trackingCode, double shippingCharged, double shippingPaid, DateTime? shipByDate, String? notes, bool createdManually, bool isSeen, DateTime createdAt, DateTime updatedAt, List<OrderLine> lines
 });
 
 
@@ -71,7 +72,7 @@ class _$OrderCopyWithImpl<$Res>
 
 /// Create a copy of Order
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? orderNumber = null,Object? channelId = null,Object? externalRef = freezed,Object? customerId = freezed,Object? customerName = null,Object? customerContact = freezed,Object? status = null,Object? paymentStatus = null,Object? paymentMethod = freezed,Object? deliveryMethod = null,Object? carrierName = freezed,Object? trackingCode = freezed,Object? shippingCharged = null,Object? shippingPaid = null,Object? shipByDate = freezed,Object? notes = freezed,Object? createdManually = null,Object? isSeen = null,Object? createdAt = null,Object? updatedAt = null,Object? lines = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? orderNumber = null,Object? channelId = null,Object? externalRef = freezed,Object? customerId = freezed,Object? customerName = null,Object? customerContact = freezed,Object? addressId = freezed,Object? status = null,Object? paymentStatus = null,Object? paymentMethod = freezed,Object? deliveryMethod = null,Object? carrierName = freezed,Object? trackingCode = freezed,Object? shippingCharged = null,Object? shippingPaid = null,Object? shipByDate = freezed,Object? notes = freezed,Object? createdManually = null,Object? isSeen = null,Object? createdAt = null,Object? updatedAt = null,Object? lines = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,orderNumber: null == orderNumber ? _self.orderNumber : orderNumber // ignore: cast_nullable_to_non_nullable
@@ -80,7 +81,8 @@ as int,externalRef: freezed == externalRef ? _self.externalRef : externalRef // 
 as String?,customerId: freezed == customerId ? _self.customerId : customerId // ignore: cast_nullable_to_non_nullable
 as int?,customerName: null == customerName ? _self.customerName : customerName // ignore: cast_nullable_to_non_nullable
 as String,customerContact: freezed == customerContact ? _self.customerContact : customerContact // ignore: cast_nullable_to_non_nullable
-as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String?,addressId: freezed == addressId ? _self.addressId : addressId // ignore: cast_nullable_to_non_nullable
+as int?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as OrderStatus,paymentStatus: null == paymentStatus ? _self.paymentStatus : paymentStatus // ignore: cast_nullable_to_non_nullable
 as PaymentStatus,paymentMethod: freezed == paymentMethod ? _self.paymentMethod : paymentMethod // ignore: cast_nullable_to_non_nullable
 as String?,deliveryMethod: null == deliveryMethod ? _self.deliveryMethod : deliveryMethod // ignore: cast_nullable_to_non_nullable
@@ -180,10 +182,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int orderNumber,  int channelId,  String? externalRef,  int? customerId,  String customerName,  String? customerContact,  OrderStatus status,  PaymentStatus paymentStatus,  String? paymentMethod,  DeliveryMethod deliveryMethod,  String? carrierName,  String? trackingCode,  double shippingCharged,  double shippingPaid,  DateTime? shipByDate,  String? notes,  bool createdManually,  bool isSeen,  DateTime createdAt,  DateTime updatedAt,  List<OrderLine> lines)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int orderNumber,  int channelId,  String? externalRef,  int? customerId,  String customerName,  String? customerContact,  int? addressId,  OrderStatus status,  PaymentStatus paymentStatus,  String? paymentMethod,  DeliveryMethod deliveryMethod,  String? carrierName,  String? trackingCode,  double shippingCharged,  double shippingPaid,  DateTime? shipByDate,  String? notes,  bool createdManually,  bool isSeen,  DateTime createdAt,  DateTime updatedAt,  List<OrderLine> lines)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Order() when $default != null:
-return $default(_that.id,_that.orderNumber,_that.channelId,_that.externalRef,_that.customerId,_that.customerName,_that.customerContact,_that.status,_that.paymentStatus,_that.paymentMethod,_that.deliveryMethod,_that.carrierName,_that.trackingCode,_that.shippingCharged,_that.shippingPaid,_that.shipByDate,_that.notes,_that.createdManually,_that.isSeen,_that.createdAt,_that.updatedAt,_that.lines);case _:
+return $default(_that.id,_that.orderNumber,_that.channelId,_that.externalRef,_that.customerId,_that.customerName,_that.customerContact,_that.addressId,_that.status,_that.paymentStatus,_that.paymentMethod,_that.deliveryMethod,_that.carrierName,_that.trackingCode,_that.shippingCharged,_that.shippingPaid,_that.shipByDate,_that.notes,_that.createdManually,_that.isSeen,_that.createdAt,_that.updatedAt,_that.lines);case _:
   return orElse();
 
 }
@@ -201,10 +203,10 @@ return $default(_that.id,_that.orderNumber,_that.channelId,_that.externalRef,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int orderNumber,  int channelId,  String? externalRef,  int? customerId,  String customerName,  String? customerContact,  OrderStatus status,  PaymentStatus paymentStatus,  String? paymentMethod,  DeliveryMethod deliveryMethod,  String? carrierName,  String? trackingCode,  double shippingCharged,  double shippingPaid,  DateTime? shipByDate,  String? notes,  bool createdManually,  bool isSeen,  DateTime createdAt,  DateTime updatedAt,  List<OrderLine> lines)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int orderNumber,  int channelId,  String? externalRef,  int? customerId,  String customerName,  String? customerContact,  int? addressId,  OrderStatus status,  PaymentStatus paymentStatus,  String? paymentMethod,  DeliveryMethod deliveryMethod,  String? carrierName,  String? trackingCode,  double shippingCharged,  double shippingPaid,  DateTime? shipByDate,  String? notes,  bool createdManually,  bool isSeen,  DateTime createdAt,  DateTime updatedAt,  List<OrderLine> lines)  $default,) {final _that = this;
 switch (_that) {
 case _Order():
-return $default(_that.id,_that.orderNumber,_that.channelId,_that.externalRef,_that.customerId,_that.customerName,_that.customerContact,_that.status,_that.paymentStatus,_that.paymentMethod,_that.deliveryMethod,_that.carrierName,_that.trackingCode,_that.shippingCharged,_that.shippingPaid,_that.shipByDate,_that.notes,_that.createdManually,_that.isSeen,_that.createdAt,_that.updatedAt,_that.lines);case _:
+return $default(_that.id,_that.orderNumber,_that.channelId,_that.externalRef,_that.customerId,_that.customerName,_that.customerContact,_that.addressId,_that.status,_that.paymentStatus,_that.paymentMethod,_that.deliveryMethod,_that.carrierName,_that.trackingCode,_that.shippingCharged,_that.shippingPaid,_that.shipByDate,_that.notes,_that.createdManually,_that.isSeen,_that.createdAt,_that.updatedAt,_that.lines);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -221,10 +223,10 @@ return $default(_that.id,_that.orderNumber,_that.channelId,_that.externalRef,_th
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int orderNumber,  int channelId,  String? externalRef,  int? customerId,  String customerName,  String? customerContact,  OrderStatus status,  PaymentStatus paymentStatus,  String? paymentMethod,  DeliveryMethod deliveryMethod,  String? carrierName,  String? trackingCode,  double shippingCharged,  double shippingPaid,  DateTime? shipByDate,  String? notes,  bool createdManually,  bool isSeen,  DateTime createdAt,  DateTime updatedAt,  List<OrderLine> lines)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int orderNumber,  int channelId,  String? externalRef,  int? customerId,  String customerName,  String? customerContact,  int? addressId,  OrderStatus status,  PaymentStatus paymentStatus,  String? paymentMethod,  DeliveryMethod deliveryMethod,  String? carrierName,  String? trackingCode,  double shippingCharged,  double shippingPaid,  DateTime? shipByDate,  String? notes,  bool createdManually,  bool isSeen,  DateTime createdAt,  DateTime updatedAt,  List<OrderLine> lines)?  $default,) {final _that = this;
 switch (_that) {
 case _Order() when $default != null:
-return $default(_that.id,_that.orderNumber,_that.channelId,_that.externalRef,_that.customerId,_that.customerName,_that.customerContact,_that.status,_that.paymentStatus,_that.paymentMethod,_that.deliveryMethod,_that.carrierName,_that.trackingCode,_that.shippingCharged,_that.shippingPaid,_that.shipByDate,_that.notes,_that.createdManually,_that.isSeen,_that.createdAt,_that.updatedAt,_that.lines);case _:
+return $default(_that.id,_that.orderNumber,_that.channelId,_that.externalRef,_that.customerId,_that.customerName,_that.customerContact,_that.addressId,_that.status,_that.paymentStatus,_that.paymentMethod,_that.deliveryMethod,_that.carrierName,_that.trackingCode,_that.shippingCharged,_that.shippingPaid,_that.shipByDate,_that.notes,_that.createdManually,_that.isSeen,_that.createdAt,_that.updatedAt,_that.lines);case _:
   return null;
 
 }
@@ -236,7 +238,7 @@ return $default(_that.id,_that.orderNumber,_that.channelId,_that.externalRef,_th
 @JsonSerializable()
 
 class _Order extends Order {
-  const _Order({required this.id, required this.orderNumber, required this.channelId, this.externalRef, this.customerId, required this.customerName, this.customerContact, this.status = OrderStatus.pending, this.paymentStatus = PaymentStatus.unpaid, this.paymentMethod, this.deliveryMethod = DeliveryMethod.carrier, this.carrierName, this.trackingCode, this.shippingCharged = 0, this.shippingPaid = 0, this.shipByDate, this.notes, this.createdManually = false, this.isSeen = false, required this.createdAt, required this.updatedAt, final  List<OrderLine> lines = const []}): _lines = lines,super._();
+  const _Order({required this.id, required this.orderNumber, required this.channelId, this.externalRef, this.customerId, required this.customerName, this.customerContact, this.addressId, this.status = OrderStatus.pending, this.paymentStatus = PaymentStatus.unpaid, this.paymentMethod, this.deliveryMethod = DeliveryMethod.carrier, this.carrierName, this.trackingCode, this.shippingCharged = 0, this.shippingPaid = 0, this.shipByDate, this.notes, this.createdManually = false, this.isSeen = false, required this.createdAt, required this.updatedAt, final  List<OrderLine> lines = const []}): _lines = lines,super._();
   factory _Order.fromJson(Map<String, dynamic> json) => _$OrderFromJson(json);
 
 @override final  int id;
@@ -249,6 +251,8 @@ class _Order extends Order {
 // null = sem ficha de cliente
 @override final  String customerName;
 @override final  String? customerContact;
+@override final  int? addressId;
+// a morada de envio (vem da Etsy); uma das moradas do cliente
 @override@JsonKey() final  OrderStatus status;
 @override@JsonKey() final  PaymentStatus paymentStatus;
 @override final  String? paymentMethod;
@@ -287,16 +291,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Order&&(identical(other.id, id) || other.id == id)&&(identical(other.orderNumber, orderNumber) || other.orderNumber == orderNumber)&&(identical(other.channelId, channelId) || other.channelId == channelId)&&(identical(other.externalRef, externalRef) || other.externalRef == externalRef)&&(identical(other.customerId, customerId) || other.customerId == customerId)&&(identical(other.customerName, customerName) || other.customerName == customerName)&&(identical(other.customerContact, customerContact) || other.customerContact == customerContact)&&(identical(other.status, status) || other.status == status)&&(identical(other.paymentStatus, paymentStatus) || other.paymentStatus == paymentStatus)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.deliveryMethod, deliveryMethod) || other.deliveryMethod == deliveryMethod)&&(identical(other.carrierName, carrierName) || other.carrierName == carrierName)&&(identical(other.trackingCode, trackingCode) || other.trackingCode == trackingCode)&&(identical(other.shippingCharged, shippingCharged) || other.shippingCharged == shippingCharged)&&(identical(other.shippingPaid, shippingPaid) || other.shippingPaid == shippingPaid)&&(identical(other.shipByDate, shipByDate) || other.shipByDate == shipByDate)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.createdManually, createdManually) || other.createdManually == createdManually)&&(identical(other.isSeen, isSeen) || other.isSeen == isSeen)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&const DeepCollectionEquality().equals(other._lines, _lines));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _Order&&(identical(other.id, id) || other.id == id)&&(identical(other.orderNumber, orderNumber) || other.orderNumber == orderNumber)&&(identical(other.channelId, channelId) || other.channelId == channelId)&&(identical(other.externalRef, externalRef) || other.externalRef == externalRef)&&(identical(other.customerId, customerId) || other.customerId == customerId)&&(identical(other.customerName, customerName) || other.customerName == customerName)&&(identical(other.customerContact, customerContact) || other.customerContact == customerContact)&&(identical(other.addressId, addressId) || other.addressId == addressId)&&(identical(other.status, status) || other.status == status)&&(identical(other.paymentStatus, paymentStatus) || other.paymentStatus == paymentStatus)&&(identical(other.paymentMethod, paymentMethod) || other.paymentMethod == paymentMethod)&&(identical(other.deliveryMethod, deliveryMethod) || other.deliveryMethod == deliveryMethod)&&(identical(other.carrierName, carrierName) || other.carrierName == carrierName)&&(identical(other.trackingCode, trackingCode) || other.trackingCode == trackingCode)&&(identical(other.shippingCharged, shippingCharged) || other.shippingCharged == shippingCharged)&&(identical(other.shippingPaid, shippingPaid) || other.shippingPaid == shippingPaid)&&(identical(other.shipByDate, shipByDate) || other.shipByDate == shipByDate)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.createdManually, createdManually) || other.createdManually == createdManually)&&(identical(other.isSeen, isSeen) || other.isSeen == isSeen)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&const DeepCollectionEquality().equals(other._lines, _lines));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hashAll([runtimeType,id,orderNumber,channelId,externalRef,customerId,customerName,customerContact,status,paymentStatus,paymentMethod,deliveryMethod,carrierName,trackingCode,shippingCharged,shippingPaid,shipByDate,notes,createdManually,isSeen,createdAt,updatedAt,const DeepCollectionEquality().hash(_lines)]);
+int get hashCode => Object.hashAll([runtimeType,id,orderNumber,channelId,externalRef,customerId,customerName,customerContact,addressId,status,paymentStatus,paymentMethod,deliveryMethod,carrierName,trackingCode,shippingCharged,shippingPaid,shipByDate,notes,createdManually,isSeen,createdAt,updatedAt,const DeepCollectionEquality().hash(_lines)]);
 
 @override
 String toString() {
-  return 'Order(id: $id, orderNumber: $orderNumber, channelId: $channelId, externalRef: $externalRef, customerId: $customerId, customerName: $customerName, customerContact: $customerContact, status: $status, paymentStatus: $paymentStatus, paymentMethod: $paymentMethod, deliveryMethod: $deliveryMethod, carrierName: $carrierName, trackingCode: $trackingCode, shippingCharged: $shippingCharged, shippingPaid: $shippingPaid, shipByDate: $shipByDate, notes: $notes, createdManually: $createdManually, isSeen: $isSeen, createdAt: $createdAt, updatedAt: $updatedAt, lines: $lines)';
+  return 'Order(id: $id, orderNumber: $orderNumber, channelId: $channelId, externalRef: $externalRef, customerId: $customerId, customerName: $customerName, customerContact: $customerContact, addressId: $addressId, status: $status, paymentStatus: $paymentStatus, paymentMethod: $paymentMethod, deliveryMethod: $deliveryMethod, carrierName: $carrierName, trackingCode: $trackingCode, shippingCharged: $shippingCharged, shippingPaid: $shippingPaid, shipByDate: $shipByDate, notes: $notes, createdManually: $createdManually, isSeen: $isSeen, createdAt: $createdAt, updatedAt: $updatedAt, lines: $lines)';
 }
 
 
@@ -307,7 +311,7 @@ abstract mixin class _$OrderCopyWith<$Res> implements $OrderCopyWith<$Res> {
   factory _$OrderCopyWith(_Order value, $Res Function(_Order) _then) = __$OrderCopyWithImpl;
 @override @useResult
 $Res call({
- int id, int orderNumber, int channelId, String? externalRef, int? customerId, String customerName, String? customerContact, OrderStatus status, PaymentStatus paymentStatus, String? paymentMethod, DeliveryMethod deliveryMethod, String? carrierName, String? trackingCode, double shippingCharged, double shippingPaid, DateTime? shipByDate, String? notes, bool createdManually, bool isSeen, DateTime createdAt, DateTime updatedAt, List<OrderLine> lines
+ int id, int orderNumber, int channelId, String? externalRef, int? customerId, String customerName, String? customerContact, int? addressId, OrderStatus status, PaymentStatus paymentStatus, String? paymentMethod, DeliveryMethod deliveryMethod, String? carrierName, String? trackingCode, double shippingCharged, double shippingPaid, DateTime? shipByDate, String? notes, bool createdManually, bool isSeen, DateTime createdAt, DateTime updatedAt, List<OrderLine> lines
 });
 
 
@@ -324,7 +328,7 @@ class __$OrderCopyWithImpl<$Res>
 
 /// Create a copy of Order
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? orderNumber = null,Object? channelId = null,Object? externalRef = freezed,Object? customerId = freezed,Object? customerName = null,Object? customerContact = freezed,Object? status = null,Object? paymentStatus = null,Object? paymentMethod = freezed,Object? deliveryMethod = null,Object? carrierName = freezed,Object? trackingCode = freezed,Object? shippingCharged = null,Object? shippingPaid = null,Object? shipByDate = freezed,Object? notes = freezed,Object? createdManually = null,Object? isSeen = null,Object? createdAt = null,Object? updatedAt = null,Object? lines = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? orderNumber = null,Object? channelId = null,Object? externalRef = freezed,Object? customerId = freezed,Object? customerName = null,Object? customerContact = freezed,Object? addressId = freezed,Object? status = null,Object? paymentStatus = null,Object? paymentMethod = freezed,Object? deliveryMethod = null,Object? carrierName = freezed,Object? trackingCode = freezed,Object? shippingCharged = null,Object? shippingPaid = null,Object? shipByDate = freezed,Object? notes = freezed,Object? createdManually = null,Object? isSeen = null,Object? createdAt = null,Object? updatedAt = null,Object? lines = null,}) {
   return _then(_Order(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,orderNumber: null == orderNumber ? _self.orderNumber : orderNumber // ignore: cast_nullable_to_non_nullable
@@ -333,7 +337,8 @@ as int,externalRef: freezed == externalRef ? _self.externalRef : externalRef // 
 as String?,customerId: freezed == customerId ? _self.customerId : customerId // ignore: cast_nullable_to_non_nullable
 as int?,customerName: null == customerName ? _self.customerName : customerName // ignore: cast_nullable_to_non_nullable
 as String,customerContact: freezed == customerContact ? _self.customerContact : customerContact // ignore: cast_nullable_to_non_nullable
-as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String?,addressId: freezed == addressId ? _self.addressId : addressId // ignore: cast_nullable_to_non_nullable
+as int?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as OrderStatus,paymentStatus: null == paymentStatus ? _self.paymentStatus : paymentStatus // ignore: cast_nullable_to_non_nullable
 as PaymentStatus,paymentMethod: freezed == paymentMethod ? _self.paymentMethod : paymentMethod // ignore: cast_nullable_to_non_nullable
 as String?,deliveryMethod: null == deliveryMethod ? _self.deliveryMethod : deliveryMethod // ignore: cast_nullable_to_non_nullable

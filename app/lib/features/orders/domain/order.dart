@@ -53,6 +53,7 @@ abstract class Order with _$Order {
     int? customerId, // null = sem ficha de cliente
     required String customerName,
     String? customerContact,
+    int? addressId, // a morada de envio (vem da Etsy); uma das moradas do cliente
     @Default(OrderStatus.pending) OrderStatus status,
     @Default(PaymentStatus.unpaid) PaymentStatus paymentStatus,
     String? paymentMethod,

@@ -58,6 +58,12 @@ abstract class PrintJob with _$PrintJob {
     final left = estimatedMin * (1 - progressAt(now));
     return left.round();
   }
+
+  /// A imprimir e já passou o tempo estimado: deve ter acabado. NÃO muda de coluna
+  /// sozinha (a app não sabe se a impressora acabou mesmo, ou se falhou a meio):
+  /// o quadro avisa e o Rui confirma com um toque.
+  bool shouldBeDoneAt(DateTime now) =>
+      status == PrintJobStatus.printing && startedAt != null && estimatedMin > 0 && progressAt(now) >= 1;
 }
 
 /// Quanto tempo uma tarefa concluída fica à vista no quadro.

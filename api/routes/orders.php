@@ -68,6 +68,7 @@ const ORDER_TYPES = [
     'customer_id' => 'int',
     'customer_name' => 'string',
     'customer_contact' => 'string',
+    'address_id' => 'int', // a morada de envio (vem da Etsy); só se lê, a app não a muda
     'status' => 'string',
     'payment_status' => 'string',
     'payment_method' => 'string',

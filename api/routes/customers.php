@@ -44,25 +44,51 @@ function readCustomers(?int $id = null): array
     return $customers;
 }
 
-/** Troca as moradas de um cliente pelas que vieram da app. */
+/**
+ * Acerta as moradas de um cliente pelas que vieram da app: a que traz o id de uma
+ * morada DESTE cliente é atualizada no mesmo sítio (o id fica, e as encomendas
+ * continuam ligadas a ela); id 0 ou desconhecido = morada nova; as que não vêm são
+ * apagadas. Antes apagava tudo e criava de novo, e as encomendas perdiam a morada.
+ */
 function saveAddresses(int $customerId, array $addresses): void
 {
-    db()->prepare('DELETE FROM addresses WHERE customer_id = ?')->execute([$customerId]);
-    $insert = db()->prepare(
-        'INSERT INTO addresses (customer_id, line1, line2, postal_code, city, country) VALUES (?, ?, ?, ?, ?, ?)'
+    $stmt = db()->prepare('SELECT id FROM addresses WHERE customer_id = ?');
+    $stmt->execute([$customerId]);
+    $existing = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+
+    $update = db()->prepare(
+        'UPDATE addresses SET line1 = ?, line2 = ?, postal_code = ?, city = ?, country = ? WHERE id = ? AND customer_id = ?'
     );
+    $insert = db()->prepare(
+        'INSERT INTO addresses (line1, line2, postal_code, city, country, customer_id) VALUES (?, ?, ?, ?, ?, ?)'
+    );
+    $kept = [];
     foreach ($addresses as $a) {
         if (trim((string) ($a['line1'] ?? '')) === '') {
             continue;
         }
-        $insert->execute([
-            $customerId,
+        $values = [
             trim((string) $a['line1']),
             ($a['line2'] ?? null) === null ? null : trim((string) $a['line2']),
             trim((string) ($a['postal_code'] ?? '')),
             trim((string) ($a['city'] ?? '')),
             (string) ($a['country'] ?? 'PT'),
-        ]);
+        ];
+        $id = (int) ($a['id'] ?? 0);
+        if (in_array($id, $existing, true)) {
+            $update->execute([...$values, $id, $customerId]);
+            $kept[] = $id;
+        } else {
+            $insert->execute([...$values, $customerId]);
+            $kept[] = (int) db()->lastInsertId();
+        }
+    }
+
+    $gone = array_diff($existing, $kept);
+    if ($gone !== []) {
+        $marks = implode(',', array_fill(0, count($gone), '?'));
+        db()->prepare("DELETE FROM addresses WHERE customer_id = ? AND id IN ($marks)")
+            ->execute([$customerId, ...array_values($gone)]);
     }
 }
 

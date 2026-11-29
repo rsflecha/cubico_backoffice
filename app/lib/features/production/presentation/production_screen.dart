@@ -99,6 +99,7 @@ class ProductionScreen extends ConsumerWidget {
             // a key muda quando muda a tarefa a imprimir, e o cartão recomeça
             key: ValueKey(printing?.id),
             job: printing,
+            onFinished: printing == null ? null : () => _moveTo(ref, printing, PrintJobStatus.postProcessing),
             title:
                 printingVariant?.titleWith(
                   (ref.watch(productsProvider).value ?? [])
@@ -267,6 +268,7 @@ class ProductionScreen extends ConsumerWidget {
             Text("${job.quantity} un. · $time", style: Theme.of(context).textTheme.bodySmall),
             if (spools.isNotEmpty) Text("Cores: $spools", style: Theme.of(context).textTheme.bodySmall),
             if (job.notes != null) Text(job.notes!, style: Theme.of(context).textTheme.bodySmall),
+            if (isPrinting) _FinishedTag(job: job),
             const SizedBox(height: 6),
             Row(
               children: [
@@ -315,12 +317,66 @@ class ProductionScreen extends ConsumerWidget {
   }
 }
 
+/// No cartão da coluna «A imprimir»: «Deve ter acabado» quando o tempo estimado passou.
+/// Tem o seu próprio relógio (30 s) para aparecer sem ser preciso recarregar o quadro.
+class _FinishedTag extends StatefulWidget {
+  const _FinishedTag({required this.job});
+
+  final PrintJob job;
+
+  @override
+  State<_FinishedTag> createState() => _FinishedTagState();
+}
+
+class _FinishedTagState extends State<_FinishedTag> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.job.shouldBeDoneAt(DateTime.now())) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xs),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
+        decoration: BoxDecoration(color: scheme.secondaryContainer, borderRadius: AppRadius.round),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.timer_off_outlined, size: 14, color: scheme.onSecondaryContainer),
+            const SizedBox(width: AppSpacing.xs),
+            Text(
+              "Deve ter acabado",
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(color: scheme.onSecondaryContainer),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// O cartão escuro do topo: a tarefa a imprimir, com o progresso a avançar sozinho.
 class _PrintingBanner extends StatefulWidget {
-  const _PrintingBanner({super.key, required this.job, required this.title});
+  const _PrintingBanner({super.key, required this.job, required this.title, this.onFinished});
 
   final PrintJob? job; // null = a impressora está livre
   final String title;
+
+  /// Confirmar que acabou: passa a tarefa para pós-processamento.
+  final VoidCallback? onFinished;
 
   @override
   State<_PrintingBanner> createState() => _PrintingBannerState();
@@ -396,6 +452,19 @@ class _PrintingBannerState extends State<_PrintingBanner> {
                       backgroundColor: Colors.white24,
                       borderRadius: AppRadius.small,
                     ),
+                    // o tempo acabou: não passa sozinha, pede um toque a confirmar
+                    if (job.shouldBeDoneAt(now) && widget.onFinished != null) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.gold,
+                          foregroundColor: AppColors.ink, // texto sobre o dourado: sempre tinta
+                        ),
+                        onPressed: widget.onFinished,
+                        icon: const Icon(Icons.check),
+                        label: const Text("Passar a pós-processamento"),
+                      ),
+                    ],
                   ],
                 );
 

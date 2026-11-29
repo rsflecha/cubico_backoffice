@@ -2,7 +2,10 @@ import 'package:cubico_backoffice/core/api/api_exception.dart';
 import 'package:cubico_backoffice/core/formatting.dart';
 import 'package:cubico_backoffice/app/theme.dart';
 import 'package:cubico_backoffice/features/costs/presentation/costs_providers.dart';
+import 'package:cubico_backoffice/features/customers/domain/customer.dart';
+import 'package:cubico_backoffice/features/customers/presentation/customers_providers.dart';
 import 'package:cubico_backoffice/features/orders/domain/order.dart';
+import 'package:cubico_backoffice/features/orders/domain/order_address.dart';
 import 'package:cubico_backoffice/features/orders/presentation/order_labels.dart';
 import 'package:cubico_backoffice/features/orders/presentation/orders_providers.dart';
 import 'package:cubico_backoffice/features/orders/presentation/widgets/mark_paid_dialog.dart';
@@ -11,6 +14,7 @@ import 'package:cubico_backoffice/features/production/presentation/production_pr
 import 'package:cubico_backoffice/features/products/domain/product.dart';
 import 'package:cubico_backoffice/features/products/domain/variant.dart';
 import 'package:cubico_backoffice/features/products/presentation/products_providers.dart';
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart';
@@ -153,7 +157,7 @@ class OrderDetailScreen extends ConsumerWidget {
 
     // coluna da direita: quem, como chega, como pagou
     final rightCards = <Widget>[
-      _customerCard(context, order),
+      _customerCard(context, order, orderAddress(order, ref.watch(customersProvider).value ?? const [])),
       const SizedBox(height: 16),
       _shippingCard(context, order),
       const SizedBox(height: 16),
@@ -461,8 +465,10 @@ class OrderDetailScreen extends ConsumerWidget {
     return (parts.first[0] + parts.last[0]).toUpperCase();
   }
 
-  /// Cartão "Cliente": iniciais, nome e contacto.
-  Widget _customerCard(BuildContext context, Order order) {
+  /// Cartão "Cliente": iniciais, nome, contacto e a morada de envio (a que veio com
+  /// a encomenda; null = não há, e nesse caso não se mostra outra do cliente).
+  Widget _customerCard(BuildContext context, Order order, Address? address) {
+    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
@@ -499,6 +505,29 @@ class OrderDetailScreen extends ConsumerWidget {
                 ),
               ],
             ),
+            if (address != null) ...[
+              const SizedBox(height: AppSpacing.lg),
+              Text("Morada de envio", style: Theme.of(context).textTheme.labelLarge),
+              const SizedBox(height: AppSpacing.xs),
+              Row(
+                children: [
+                  // dá para selecionar e copiar à mão, para colar no site dos CTT
+                  Expanded(child: SelectableText(address.oneLine)),
+                  IconButton(
+                    tooltip: "Copiar morada",
+                    icon: const Icon(Icons.copy_outlined, size: 20),
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: address.oneLine));
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Morada copiada.")));
+                    },
+                  ),
+                ],
+              ),
+            ] else if (order.deliveryMethod == DeliveryMethod.carrier) ...[
+              const SizedBox(height: AppSpacing.md),
+              Text("Sem morada nesta encomenda.", style: TextStyle(color: muted)),
+            ],
           ],
         ),
       ),

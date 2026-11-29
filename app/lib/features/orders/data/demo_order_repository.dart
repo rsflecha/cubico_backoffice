@@ -12,6 +12,7 @@ class DemoOrderRepository implements OrderRepository {
       orderNumber: 1042,
       channelId: 1,
       customerId: 1,
+      addressId: 1, // Rua das Flores (demo_customer_repository)
       externalRef: "3412987001",
       customerName: "Ana Martins",
       status: OrderStatus.pending,

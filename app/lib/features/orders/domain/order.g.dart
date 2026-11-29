@@ -14,6 +14,7 @@ _Order _$OrderFromJson(Map<String, dynamic> json) => _Order(
   customerId: (json['customer_id'] as num?)?.toInt(),
   customerName: json['customer_name'] as String,
   customerContact: json['customer_contact'] as String?,
+  addressId: (json['address_id'] as num?)?.toInt(),
   status:
       $enumDecodeNullable(_$OrderStatusEnumMap, json['status']) ??
       OrderStatus.pending,
@@ -51,6 +52,7 @@ Map<String, dynamic> _$OrderToJson(_Order instance) => <String, dynamic>{
   'customer_id': instance.customerId,
   'customer_name': instance.customerName,
   'customer_contact': instance.customerContact,
+  'address_id': instance.addressId,
   'status': _$OrderStatusEnumMap[instance.status]!,
   'payment_status': _$PaymentStatusEnumMap[instance.paymentStatus]!,
   'payment_method': instance.paymentMethod,
