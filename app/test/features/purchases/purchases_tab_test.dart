@@ -89,6 +89,42 @@ void main() {
     expect(find.text("Bambu Lab Store"), findsNWidgets(4));
   });
 
+  testWidgets("desconto: 2 × 20 € + 5 de portes − 7,50 de desconto = 37,50 €", (tester) async {
+    await _open(tester);
+    await tester.tap(find.text("Registar compra"));
+    await _settle(tester);
+    await _type(tester, "Fornecedor", "Loja com desconto");
+    await tester.tap(find.byKey(const ValueKey("line-0-filament")));
+    await _settle(tester);
+    await tester.tap(find.text("PLA Black Basic · Bambu Lab").last);
+    await _settle(tester);
+    await _type(tester, "Rolos", "2");
+    await _type(tester, "Preço por rolo", "20");
+    await _type(tester, "Portes", "5");
+    await _type(tester, "Desconto", "7,50");
+    expect(find.text("Total: 37,50 €"), findsOneWidget);
+    await tester.tap(find.text("Gravar"));
+    await _settle(tester);
+    expect(find.text("37,50 €"), findsOneWidget);
+  });
+
+  testWidgets("desconto maior que o total: erro e não grava", (tester) async {
+    await _open(tester);
+    await tester.tap(find.text("Registar compra"));
+    await _settle(tester);
+    await _type(tester, "Fornecedor", "Loja com desconto");
+    await tester.tap(find.byKey(const ValueKey("line-0-filament")));
+    await _settle(tester);
+    await tester.tap(find.text("PLA Black Basic · Bambu Lab").last);
+    await _settle(tester);
+    await _type(tester, "Rolos", "1");
+    await _type(tester, "Preço por rolo", "10");
+    await _type(tester, "Desconto", "11");
+    await tester.tap(find.text("Gravar"));
+    await _settle(tester);
+    expect(find.text("O desconto não pode ser maior que o total da compra."), findsOneWidget);
+  });
+
   testWidgets("preço 0: mostra o erro da API e não grava", (tester) async {
     await _open(tester);
     await tester.tap(find.text("Registar compra"));

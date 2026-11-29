@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$InvestedBreakdown {
 
- double get total; double get filament; double get component; double get other;
+ double get total; double get filament; double get component; double get other;// os descontos das compras (migração 017): já tirados ao total, à parte dos tipos
+ double get discount;
 /// Create a copy of InvestedBreakdown
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +29,16 @@ $InvestedBreakdownCopyWith<InvestedBreakdown> get copyWith => _$InvestedBreakdow
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is InvestedBreakdown&&(identical(other.total, total) || other.total == total)&&(identical(other.filament, filament) || other.filament == filament)&&(identical(other.component, component) || other.component == component)&&(identical(other.other, this.other) || other.other == this.other));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is InvestedBreakdown&&(identical(other.total, total) || other.total == total)&&(identical(other.filament, filament) || other.filament == filament)&&(identical(other.component, component) || other.component == component)&&(identical(other.other, this.other) || other.other == this.other)&&(identical(other.discount, discount) || other.discount == discount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,total,filament,component,other);
+int get hashCode => Object.hash(runtimeType,total,filament,component,other,discount);
 
 @override
 String toString() {
-  return 'InvestedBreakdown(total: $total, filament: $filament, component: $component, other: $other)';
+  return 'InvestedBreakdown(total: $total, filament: $filament, component: $component, other: $other, discount: $discount)';
 }
 
 
@@ -48,7 +49,7 @@ abstract mixin class $InvestedBreakdownCopyWith<$Res>  {
   factory $InvestedBreakdownCopyWith(InvestedBreakdown value, $Res Function(InvestedBreakdown) _then) = _$InvestedBreakdownCopyWithImpl;
 @useResult
 $Res call({
- double total, double filament, double component, double other
+ double total, double filament, double component, double other, double discount
 });
 
 
@@ -65,12 +66,13 @@ class _$InvestedBreakdownCopyWithImpl<$Res>
 
 /// Create a copy of InvestedBreakdown
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? total = null,Object? filament = null,Object? component = null,Object? other = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? total = null,Object? filament = null,Object? component = null,Object? other = null,Object? discount = null,}) {
   return _then(_self.copyWith(
 total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
 as double,filament: null == filament ? _self.filament : filament // ignore: cast_nullable_to_non_nullable
 as double,component: null == component ? _self.component : component // ignore: cast_nullable_to_non_nullable
 as double,other: null == other ? _self.other : other // ignore: cast_nullable_to_non_nullable
+as double,discount: null == discount ? _self.discount : discount // ignore: cast_nullable_to_non_nullable
 as double,
   ));
 }
@@ -156,10 +158,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double total,  double filament,  double component,  double other)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( double total,  double filament,  double component,  double other,  double discount)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _InvestedBreakdown() when $default != null:
-return $default(_that.total,_that.filament,_that.component,_that.other);case _:
+return $default(_that.total,_that.filament,_that.component,_that.other,_that.discount);case _:
   return orElse();
 
 }
@@ -177,10 +179,10 @@ return $default(_that.total,_that.filament,_that.component,_that.other);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double total,  double filament,  double component,  double other)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( double total,  double filament,  double component,  double other,  double discount)  $default,) {final _that = this;
 switch (_that) {
 case _InvestedBreakdown():
-return $default(_that.total,_that.filament,_that.component,_that.other);case _:
+return $default(_that.total,_that.filament,_that.component,_that.other,_that.discount);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -197,10 +199,10 @@ return $default(_that.total,_that.filament,_that.component,_that.other);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double total,  double filament,  double component,  double other)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( double total,  double filament,  double component,  double other,  double discount)?  $default,) {final _that = this;
 switch (_that) {
 case _InvestedBreakdown() when $default != null:
-return $default(_that.total,_that.filament,_that.component,_that.other);case _:
+return $default(_that.total,_that.filament,_that.component,_that.other,_that.discount);case _:
   return null;
 
 }
@@ -212,13 +214,15 @@ return $default(_that.total,_that.filament,_that.component,_that.other);case _:
 @JsonSerializable()
 
 class _InvestedBreakdown implements InvestedBreakdown {
-  const _InvestedBreakdown({required this.total, required this.filament, required this.component, required this.other});
+  const _InvestedBreakdown({required this.total, required this.filament, required this.component, required this.other, this.discount = 0});
   factory _InvestedBreakdown.fromJson(Map<String, dynamic> json) => _$InvestedBreakdownFromJson(json);
 
 @override final  double total;
 @override final  double filament;
 @override final  double component;
 @override final  double other;
+// os descontos das compras (migração 017): já tirados ao total, à parte dos tipos
+@override@JsonKey() final  double discount;
 
 /// Create a copy of InvestedBreakdown
 /// with the given fields replaced by the non-null parameter values.
@@ -233,16 +237,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _InvestedBreakdown&&(identical(other.total, total) || other.total == total)&&(identical(other.filament, filament) || other.filament == filament)&&(identical(other.component, component) || other.component == component)&&(identical(other.other, this.other) || other.other == this.other));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _InvestedBreakdown&&(identical(other.total, total) || other.total == total)&&(identical(other.filament, filament) || other.filament == filament)&&(identical(other.component, component) || other.component == component)&&(identical(other.other, this.other) || other.other == this.other)&&(identical(other.discount, discount) || other.discount == discount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,total,filament,component,other);
+int get hashCode => Object.hash(runtimeType,total,filament,component,other,discount);
 
 @override
 String toString() {
-  return 'InvestedBreakdown(total: $total, filament: $filament, component: $component, other: $other)';
+  return 'InvestedBreakdown(total: $total, filament: $filament, component: $component, other: $other, discount: $discount)';
 }
 
 
@@ -253,7 +257,7 @@ abstract mixin class _$InvestedBreakdownCopyWith<$Res> implements $InvestedBreak
   factory _$InvestedBreakdownCopyWith(_InvestedBreakdown value, $Res Function(_InvestedBreakdown) _then) = __$InvestedBreakdownCopyWithImpl;
 @override @useResult
 $Res call({
- double total, double filament, double component, double other
+ double total, double filament, double component, double other, double discount
 });
 
 
@@ -270,12 +274,13 @@ class __$InvestedBreakdownCopyWithImpl<$Res>
 
 /// Create a copy of InvestedBreakdown
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? total = null,Object? filament = null,Object? component = null,Object? other = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? total = null,Object? filament = null,Object? component = null,Object? other = null,Object? discount = null,}) {
   return _then(_InvestedBreakdown(
 total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
 as double,filament: null == filament ? _self.filament : filament // ignore: cast_nullable_to_non_nullable
 as double,component: null == component ? _self.component : component // ignore: cast_nullable_to_non_nullable
 as double,other: null == other ? _self.other : other // ignore: cast_nullable_to_non_nullable
+as double,discount: null == discount ? _self.discount : discount // ignore: cast_nullable_to_non_nullable
 as double,
   ));
 }

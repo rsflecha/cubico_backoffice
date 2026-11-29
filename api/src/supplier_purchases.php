@@ -223,10 +223,27 @@ function cleanSupplierPurchase(array $data, PDO $pdo): array
         ];
     }
 
+    // Desconto do vendedor na compra toda (migração 017): só baixa o total, nunca abaixo de 0.
+    $discount = purchaseNumber($data['discount'] ?? 0);
+    if ($discount === null) {
+        throw new InvalidArgumentException('O desconto tem de ser um número.');
+    }
+    if ($discount < 0) {
+        throw new InvalidArgumentException('O desconto não pode ser negativo.');
+    }
+    $gross = round($shipping, 2);
+    foreach ($clean as $l) {
+        $gross += $l['quantity'] * $l['unit_price'];
+    }
+    if (round($discount, 2) > round($gross, 2)) {
+        throw new InvalidArgumentException('O desconto não pode ser maior que o total da compra.');
+    }
+
     return [
         'supplier' => $supplier,
         'purchase_date' => $date,
         'shipping_cost' => round($shipping, 2),
+        'discount' => round($discount, 2),
         'note' => $note,
         'lines' => $clean,
     ];
@@ -378,8 +395,8 @@ function createSupplierPurchase(array $data, ?int $userId): int
         $d = cleanSupplierPurchase($data, $pdo);
 
         $pdo->prepare(
-            'INSERT INTO supplier_purchases (supplier, purchase_date, shipping_cost, note, user_id) VALUES (?, ?, ?, ?, ?)'
-        )->execute([$d['supplier'], $d['purchase_date'], $d['shipping_cost'], $d['note'], $userId]);
+            'INSERT INTO supplier_purchases (supplier, purchase_date, shipping_cost, discount, note, user_id) VALUES (?, ?, ?, ?, ?, ?)'
+        )->execute([$d['supplier'], $d['purchase_date'], $d['shipping_cost'], $d['discount'], $d['note'], $userId]);
         $purchaseId = (int) $pdo->lastInsertId();
 
         $values = array_map(fn($l) => $l['quantity'] * $l['unit_price'], $d['lines']);
@@ -457,8 +474,8 @@ function updateSupplierPurchase(int $id, array $data, ?int $userId): void
             $pdo->prepare('DELETE FROM supplier_purchase_lines WHERE id = ?')->execute([$lineId]);
         }
 
-        $pdo->prepare('UPDATE supplier_purchases SET supplier = ?, purchase_date = ?, shipping_cost = ?, note = ? WHERE id = ?')
-            ->execute([$d['supplier'], $d['purchase_date'], $d['shipping_cost'], $d['note'], $id]);
+        $pdo->prepare('UPDATE supplier_purchases SET supplier = ?, purchase_date = ?, shipping_cost = ?, discount = ?, note = ? WHERE id = ?')
+            ->execute([$d['supplier'], $d['purchase_date'], $d['shipping_cost'], $d['discount'], $d['note'], $id]);
 
         foreach ($d['lines'] as $i => $line) {
             $share = $shares[$i];
@@ -561,10 +578,10 @@ function supplierPurchaseLineOut(array $r): array
     ];
 }
 
-/** Uma compra da base de dados, com as linhas e o total (Σ quantidade × preço + portes). */
+/** Uma compra da base de dados, com as linhas e o total (Σ quantidade × preço + portes − desconto). */
 function supplierPurchaseOut(array $r, array $lines): array
 {
-    $total = (float) $r['shipping_cost'];
+    $total = (float) $r['shipping_cost'] - (float) $r['discount'];
     foreach ($lines as $l) {
         $total += $l['quantity'] * $l['unit_price'];
     }
@@ -573,6 +590,7 @@ function supplierPurchaseOut(array $r, array $lines): array
         'supplier' => $r['supplier'],
         'purchase_date' => $r['purchase_date'],
         'shipping_cost' => (float) $r['shipping_cost'],
+        'discount' => (float) $r['discount'],
         'note' => $r['note'],
         'user_id' => $r['user_id'] === null ? null : (int) $r['user_id'],
         'created_at' => $r['created_at'],

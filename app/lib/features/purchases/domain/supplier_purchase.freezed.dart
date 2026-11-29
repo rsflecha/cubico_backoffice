@@ -309,7 +309,8 @@ as double,
 /// @nodoc
 mixin _$SupplierPurchase {
 
- int get id; String get supplier;@JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson) DateTime get purchaseDate; double get shippingCost; String? get note; double get total;// linhas + portes (calculado pela API)
+ int get id; String get supplier;@JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson) DateTime get purchaseDate; double get shippingCost;// desconto do vendedor na compra toda (migração 017): só baixa o total, não mexe nos preços das linhas
+ double get discount; String? get note; double get total;// linhas + portes − desconto (calculado pela API)
  List<SupplierPurchaseLine> get lines;
 /// Create a copy of SupplierPurchase
 /// with the given fields replaced by the non-null parameter values.
@@ -323,16 +324,16 @@ $SupplierPurchaseCopyWith<SupplierPurchase> get copyWith => _$SupplierPurchaseCo
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is SupplierPurchase&&(identical(other.id, id) || other.id == id)&&(identical(other.supplier, supplier) || other.supplier == supplier)&&(identical(other.purchaseDate, purchaseDate) || other.purchaseDate == purchaseDate)&&(identical(other.shippingCost, shippingCost) || other.shippingCost == shippingCost)&&(identical(other.note, note) || other.note == note)&&(identical(other.total, total) || other.total == total)&&const DeepCollectionEquality().equals(other.lines, lines));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is SupplierPurchase&&(identical(other.id, id) || other.id == id)&&(identical(other.supplier, supplier) || other.supplier == supplier)&&(identical(other.purchaseDate, purchaseDate) || other.purchaseDate == purchaseDate)&&(identical(other.shippingCost, shippingCost) || other.shippingCost == shippingCost)&&(identical(other.discount, discount) || other.discount == discount)&&(identical(other.note, note) || other.note == note)&&(identical(other.total, total) || other.total == total)&&const DeepCollectionEquality().equals(other.lines, lines));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,supplier,purchaseDate,shippingCost,note,total,const DeepCollectionEquality().hash(lines));
+int get hashCode => Object.hash(runtimeType,id,supplier,purchaseDate,shippingCost,discount,note,total,const DeepCollectionEquality().hash(lines));
 
 @override
 String toString() {
-  return 'SupplierPurchase(id: $id, supplier: $supplier, purchaseDate: $purchaseDate, shippingCost: $shippingCost, note: $note, total: $total, lines: $lines)';
+  return 'SupplierPurchase(id: $id, supplier: $supplier, purchaseDate: $purchaseDate, shippingCost: $shippingCost, discount: $discount, note: $note, total: $total, lines: $lines)';
 }
 
 
@@ -343,7 +344,7 @@ abstract mixin class $SupplierPurchaseCopyWith<$Res>  {
   factory $SupplierPurchaseCopyWith(SupplierPurchase value, $Res Function(SupplierPurchase) _then) = _$SupplierPurchaseCopyWithImpl;
 @useResult
 $Res call({
- int id, String supplier,@JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson) DateTime purchaseDate, double shippingCost, String? note, double total, List<SupplierPurchaseLine> lines
+ int id, String supplier,@JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson) DateTime purchaseDate, double shippingCost, double discount, String? note, double total, List<SupplierPurchaseLine> lines
 });
 
 
@@ -360,12 +361,13 @@ class _$SupplierPurchaseCopyWithImpl<$Res>
 
 /// Create a copy of SupplierPurchase
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? supplier = null,Object? purchaseDate = null,Object? shippingCost = null,Object? note = freezed,Object? total = null,Object? lines = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? supplier = null,Object? purchaseDate = null,Object? shippingCost = null,Object? discount = null,Object? note = freezed,Object? total = null,Object? lines = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,supplier: null == supplier ? _self.supplier : supplier // ignore: cast_nullable_to_non_nullable
 as String,purchaseDate: null == purchaseDate ? _self.purchaseDate : purchaseDate // ignore: cast_nullable_to_non_nullable
 as DateTime,shippingCost: null == shippingCost ? _self.shippingCost : shippingCost // ignore: cast_nullable_to_non_nullable
+as double,discount: null == discount ? _self.discount : discount // ignore: cast_nullable_to_non_nullable
 as double,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
 as String?,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
 as double,lines: null == lines ? _self.lines : lines // ignore: cast_nullable_to_non_nullable
@@ -454,10 +456,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String supplier, @JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson)  DateTime purchaseDate,  double shippingCost,  String? note,  double total,  List<SupplierPurchaseLine> lines)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String supplier, @JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson)  DateTime purchaseDate,  double shippingCost,  double discount,  String? note,  double total,  List<SupplierPurchaseLine> lines)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _SupplierPurchase() when $default != null:
-return $default(_that.id,_that.supplier,_that.purchaseDate,_that.shippingCost,_that.note,_that.total,_that.lines);case _:
+return $default(_that.id,_that.supplier,_that.purchaseDate,_that.shippingCost,_that.discount,_that.note,_that.total,_that.lines);case _:
   return orElse();
 
 }
@@ -475,10 +477,10 @@ return $default(_that.id,_that.supplier,_that.purchaseDate,_that.shippingCost,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String supplier, @JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson)  DateTime purchaseDate,  double shippingCost,  String? note,  double total,  List<SupplierPurchaseLine> lines)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String supplier, @JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson)  DateTime purchaseDate,  double shippingCost,  double discount,  String? note,  double total,  List<SupplierPurchaseLine> lines)  $default,) {final _that = this;
 switch (_that) {
 case _SupplierPurchase():
-return $default(_that.id,_that.supplier,_that.purchaseDate,_that.shippingCost,_that.note,_that.total,_that.lines);case _:
+return $default(_that.id,_that.supplier,_that.purchaseDate,_that.shippingCost,_that.discount,_that.note,_that.total,_that.lines);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -495,10 +497,10 @@ return $default(_that.id,_that.supplier,_that.purchaseDate,_that.shippingCost,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String supplier, @JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson)  DateTime purchaseDate,  double shippingCost,  String? note,  double total,  List<SupplierPurchaseLine> lines)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String supplier, @JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson)  DateTime purchaseDate,  double shippingCost,  double discount,  String? note,  double total,  List<SupplierPurchaseLine> lines)?  $default,) {final _that = this;
 switch (_that) {
 case _SupplierPurchase() when $default != null:
-return $default(_that.id,_that.supplier,_that.purchaseDate,_that.shippingCost,_that.note,_that.total,_that.lines);case _:
+return $default(_that.id,_that.supplier,_that.purchaseDate,_that.shippingCost,_that.discount,_that.note,_that.total,_that.lines);case _:
   return null;
 
 }
@@ -510,18 +512,20 @@ return $default(_that.id,_that.supplier,_that.purchaseDate,_that.shippingCost,_t
 @JsonSerializable()
 
 class _SupplierPurchase implements SupplierPurchase {
-  const _SupplierPurchase({required this.id, required this.supplier, @JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson) required this.purchaseDate, required this.shippingCost, this.note, required this.total, required final  List<SupplierPurchaseLine> lines}): _lines = lines;
+  const _SupplierPurchase({required this.id, required this.supplier, @JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson) required this.purchaseDate, required this.shippingCost, this.discount = 0, this.note, required this.total, required final  List<SupplierPurchaseLine> lines}): _lines = lines;
   factory _SupplierPurchase.fromJson(Map<String, dynamic> json) => _$SupplierPurchaseFromJson(json);
 
 @override final  int id;
 @override final  String supplier;
 @override@JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson) final  DateTime purchaseDate;
 @override final  double shippingCost;
+// desconto do vendedor na compra toda (migração 017): só baixa o total, não mexe nos preços das linhas
+@override@JsonKey() final  double discount;
 @override final  String? note;
 @override final  double total;
-// linhas + portes (calculado pela API)
+// linhas + portes − desconto (calculado pela API)
  final  List<SupplierPurchaseLine> _lines;
-// linhas + portes (calculado pela API)
+// linhas + portes − desconto (calculado pela API)
 @override List<SupplierPurchaseLine> get lines {
   if (_lines is EqualUnmodifiableListView) return _lines;
   // ignore: implicit_dynamic_type
@@ -542,16 +546,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SupplierPurchase&&(identical(other.id, id) || other.id == id)&&(identical(other.supplier, supplier) || other.supplier == supplier)&&(identical(other.purchaseDate, purchaseDate) || other.purchaseDate == purchaseDate)&&(identical(other.shippingCost, shippingCost) || other.shippingCost == shippingCost)&&(identical(other.note, note) || other.note == note)&&(identical(other.total, total) || other.total == total)&&const DeepCollectionEquality().equals(other._lines, _lines));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _SupplierPurchase&&(identical(other.id, id) || other.id == id)&&(identical(other.supplier, supplier) || other.supplier == supplier)&&(identical(other.purchaseDate, purchaseDate) || other.purchaseDate == purchaseDate)&&(identical(other.shippingCost, shippingCost) || other.shippingCost == shippingCost)&&(identical(other.discount, discount) || other.discount == discount)&&(identical(other.note, note) || other.note == note)&&(identical(other.total, total) || other.total == total)&&const DeepCollectionEquality().equals(other._lines, _lines));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,supplier,purchaseDate,shippingCost,note,total,const DeepCollectionEquality().hash(_lines));
+int get hashCode => Object.hash(runtimeType,id,supplier,purchaseDate,shippingCost,discount,note,total,const DeepCollectionEquality().hash(_lines));
 
 @override
 String toString() {
-  return 'SupplierPurchase(id: $id, supplier: $supplier, purchaseDate: $purchaseDate, shippingCost: $shippingCost, note: $note, total: $total, lines: $lines)';
+  return 'SupplierPurchase(id: $id, supplier: $supplier, purchaseDate: $purchaseDate, shippingCost: $shippingCost, discount: $discount, note: $note, total: $total, lines: $lines)';
 }
 
 
@@ -562,7 +566,7 @@ abstract mixin class _$SupplierPurchaseCopyWith<$Res> implements $SupplierPurcha
   factory _$SupplierPurchaseCopyWith(_SupplierPurchase value, $Res Function(_SupplierPurchase) _then) = __$SupplierPurchaseCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String supplier,@JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson) DateTime purchaseDate, double shippingCost, String? note, double total, List<SupplierPurchaseLine> lines
+ int id, String supplier,@JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson) DateTime purchaseDate, double shippingCost, double discount, String? note, double total, List<SupplierPurchaseLine> lines
 });
 
 
@@ -579,12 +583,13 @@ class __$SupplierPurchaseCopyWithImpl<$Res>
 
 /// Create a copy of SupplierPurchase
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? supplier = null,Object? purchaseDate = null,Object? shippingCost = null,Object? note = freezed,Object? total = null,Object? lines = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? supplier = null,Object? purchaseDate = null,Object? shippingCost = null,Object? discount = null,Object? note = freezed,Object? total = null,Object? lines = null,}) {
   return _then(_SupplierPurchase(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,supplier: null == supplier ? _self.supplier : supplier // ignore: cast_nullable_to_non_nullable
 as String,purchaseDate: null == purchaseDate ? _self.purchaseDate : purchaseDate // ignore: cast_nullable_to_non_nullable
 as DateTime,shippingCost: null == shippingCost ? _self.shippingCost : shippingCost // ignore: cast_nullable_to_non_nullable
+as double,discount: null == discount ? _self.discount : discount // ignore: cast_nullable_to_non_nullable
 as double,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
 as String?,total: null == total ? _self.total : total // ignore: cast_nullable_to_non_nullable
 as double,lines: null == lines ? _self._lines : lines // ignore: cast_nullable_to_non_nullable

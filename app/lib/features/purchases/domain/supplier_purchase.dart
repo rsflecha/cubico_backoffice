@@ -37,8 +37,10 @@ abstract class SupplierPurchase with _$SupplierPurchase {
     required String supplier,
     @JsonKey(fromJson: dateOnlyFromJson, toJson: dateOnlyToJson) required DateTime purchaseDate,
     required double shippingCost,
+    // desconto do vendedor na compra toda (migração 017): só baixa o total, não mexe nos preços das linhas
+    @Default(0) double discount,
     String? note,
-    required double total, // linhas + portes (calculado pela API)
+    required double total, // linhas + portes − desconto (calculado pela API)
     required List<SupplierPurchaseLine> lines,
   }) = _SupplierPurchase;
 

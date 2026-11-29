@@ -302,6 +302,38 @@ try {
     }
     check('retire without live movement throws PurchaseLedgerException', $lg instanceof PurchaseLedgerException, $lg ? get_class($lg) : null);
 
+    // Desconto da compra (migração 017): só baixa o total; preços, ficha e stock ficam iguais.
+    // filamento próprio, sem movimentos (os de F e G já têm anulações ligadas)
+    $pdo->exec("INSERT INTO filaments (material, color_name, list_price, paid_price, spool_weight_g) VALUES ('PLA', 'Teste desconto', 10, 10, 1000)");
+    $G = (int) $pdo->lastInsertId();
+    $D =createSupplierPurchase([
+        'supplier' => 'Com desconto', 'purchase_date' => '2026-02-01', 'shipping_cost' => 5, 'discount' => 7.5, 'note' => null,
+        'lines' => [fLine($G, 2, 20.0)],
+    ], null);
+    $pd = supplierPurchase($D);
+    check('desconto: total = 40 + 5 − 7,5 = 37,5', $pd !== null && (float) $pd['total'] === 37.5, $pd['total'] ?? null);
+    check('desconto: devolvido na compra', $pd !== null && (float) $pd['discount'] === 7.5, $pd['discount'] ?? null);
+    check('desconto: preço do rolo e portes da ficha iguais', filamentCard($pdo, $G) === ['paid_price' => 20.0, 'shipping_cost' => 5.0, 'spools_in_order' => 2], filamentCard($pdo, $G));
+    $mv = movementsOf($pdo, $G);
+    check('desconto: movimento com o preço normal', count($mv) === 1 && (float) $mv[0]['paid_price'] === 20.0 && (float) $mv[0]['shipping_cost'] === 5.0, $mv);
+    updateSupplierPurchase($D, [
+        'supplier' => 'Com desconto', 'purchase_date' => '2026-02-01', 'shipping_cost' => 5, 'discount' => 2, 'note' => null,
+        'lines' => [fLine($G, 2, 20.0, (int) $pd['lines'][0]['id'])],
+    ], null);
+    $pd = supplierPurchase($D);
+    check('desconto: editar muda o total', (float) $pd['total'] === 43.0 && (float) $pd['discount'] === 2.0, $pd);
+    check('desconto: editar só o desconto não mexe no stock', count(movementsOf($pdo, $G)) === 1, count(movementsOf($pdo, $G)));
+    $noDiscount = createSupplierPurchase([
+        'supplier' => 'Sem campo', 'purchase_date' => '2026-02-02', 'shipping_cost' => 0, 'note' => null,
+        'lines' => [fLine($G, 1, 10.0)],
+    ], null);
+    check('desconto: sem o campo conta 0', (float) supplierPurchase($noDiscount)['discount'] === 0.0, supplierPurchase($noDiscount));
+    $base = ['supplier' => 'X', 'purchase_date' => '2026-02-01', 'shipping_cost' => 5, 'note' => null, 'lines' => [fLine($G, 1, 10.0)]];
+    check('desconto negativo → erro', thrownMessage(fn() => cleanSupplierPurchase($base + ['discount' => -1], $pdo)) === 'O desconto não pode ser negativo.', thrownMessage(fn() => cleanSupplierPurchase($base + ['discount' => -1], $pdo)));
+    check('desconto não numérico → erro', thrownMessage(fn() => cleanSupplierPurchase($base + ['discount' => 'abc'], $pdo)) === 'O desconto tem de ser um número.', null);
+    check('desconto maior que o total → erro', thrownMessage(fn() => cleanSupplierPurchase($base + ['discount' => 15.01], $pdo)) === 'O desconto não pode ser maior que o total da compra.', thrownMessage(fn() => cleanSupplierPurchase($base + ['discount' => 15.01], $pdo)));
+    check('desconto igual ao total → aceite', thrownMessage(fn() => cleanSupplierPurchase($base + ['discount' => 15], $pdo)) === null, null);
+
     $mkResp = fn() => new Slim\Psr7\Response();
     $r = supplierPurchaseGuard($mkResp(), function () { throw new PDOException('SQLSTATE[HY000]: General error: segredo'); });
     $txt = (string) $r->getBody();

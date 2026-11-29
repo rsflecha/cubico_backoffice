@@ -12,6 +12,7 @@ _InvestedBreakdown _$InvestedBreakdownFromJson(Map<String, dynamic> json) =>
       filament: (json['filament'] as num).toDouble(),
       component: (json['component'] as num).toDouble(),
       other: (json['other'] as num).toDouble(),
+      discount: (json['discount'] as num?)?.toDouble() ?? 0,
     );
 
 Map<String, dynamic> _$InvestedBreakdownToJson(_InvestedBreakdown instance) =>
@@ -20,6 +21,7 @@ Map<String, dynamic> _$InvestedBreakdownToJson(_InvestedBreakdown instance) =>
       'filament': instance.filament,
       'component': instance.component,
       'other': instance.other,
+      'discount': instance.discount,
     };
 
 _InvestmentWaste _$InvestmentWasteFromJson(Map<String, dynamic> json) =>

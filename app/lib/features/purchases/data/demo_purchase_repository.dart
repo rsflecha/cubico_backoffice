@@ -113,6 +113,11 @@ class DemoPurchaseRepository implements PurchaseRepository {
         throw StateError("A linha \"outro\" precisa de uma descrição.");
       }
     }
+    if (p.discount < 0) throw StateError("O desconto não pode ser negativo.");
+    final gross = p.lines.fold<double>(p.shippingCost, (sum, l) => sum + l.value);
+    if ((p.discount * 100).round() > (gross * 100).round()) {
+      throw StateError("O desconto não pode ser maior que o total da compra.");
+    }
   }
 
   /// Grava a compra (com ids novos) e mete os rolos no stock.
@@ -135,7 +140,7 @@ class DemoPurchaseRepository implements PurchaseRepository {
       }
       lines.add(line);
     }
-    final total = lines.fold<double>(draft.shippingCost, (sum, l) => sum + l.value);
+    final total = lines.fold<double>(draft.shippingCost - draft.discount, (sum, l) => sum + l.value);
     final saved = draft.copyWith(
       id: id,
       total: (total * 100).round() / 100,
@@ -207,7 +212,9 @@ class DemoPurchaseRepository implements PurchaseRepository {
 
     var filament = 0.0, component = 0.0, other = 0.0;
     var boughtG = 0.0;
+    var discount = 0.0;
     for (final p in _items) {
+      discount += p.discount;
       for (final l in p.lines) {
         final v = l.value + l.shippingShare;
         switch (l.kind) {
@@ -222,10 +229,11 @@ class DemoPurchaseRepository implements PurchaseRepository {
       }
     }
     final invested = InvestedBreakdown(
-      total: _round(filament + component + other, 2),
+      total: _round(filament + component + other - discount, 2),
       filament: _round(filament, 2),
       component: _round(component, 2),
       other: _round(other, 2),
+      discount: _round(discount, 2),
     );
 
     // vendas e lucro das encomendas do demo (as canceladas contam 0, pelos getters de Order)

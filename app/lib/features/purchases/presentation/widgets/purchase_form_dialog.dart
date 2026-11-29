@@ -77,6 +77,7 @@ class _PurchaseFormDialogState extends ConsumerState<PurchaseFormDialog> {
   final _supplierFocus = FocusNode();
   final _dateText = TextEditingController();
   final _shipping = TextEditingController();
+  final _discount = TextEditingController();
   final _note = TextEditingController();
   late DateTime _date;
   final List<_LineDraft> _lines = [];
@@ -97,6 +98,7 @@ class _PurchaseFormDialogState extends ConsumerState<PurchaseFormDialog> {
     } else {
       _supplier.text = p.supplier;
       _shipping.text = p.shippingCost == 0 ? "" : decimalField(p.shippingCost);
+      _discount.text = p.discount == 0 ? "" : decimalField(p.discount);
       _note.text = p.note ?? "";
       for (final l in p.lines) {
         _lines.add(
@@ -120,6 +122,7 @@ class _PurchaseFormDialogState extends ConsumerState<PurchaseFormDialog> {
     _supplierFocus.dispose();
     _dateText.dispose();
     _shipping.dispose();
+    _discount.dispose();
     _note.dispose();
     for (final l in _lines) {
       l.dispose();
@@ -133,14 +136,23 @@ class _PurchaseFormDialogState extends ConsumerState<PurchaseFormDialog> {
     return text.isEmpty ? 0 : double.tryParse(text);
   }
 
-  /// Soma das linhas + portes, para mostrar ao vivo.
-  double get _total {
+  /// O desconto escrito; null se não for um número (vazio conta como 0).
+  double? get _discountValue {
+    final text = _discount.text.trim().replaceAll(",", ".");
+    return text.isEmpty ? 0 : double.tryParse(text);
+  }
+
+  /// Soma das linhas + portes, antes do desconto.
+  double get _gross {
     var sum = _shippingValue ?? 0;
     for (final l in _lines) {
       sum += (l.quantityValue ?? 0) * (l.priceValue ?? 0);
     }
     return sum;
   }
+
+  /// O total a mostrar ao vivo: linhas + portes − desconto.
+  double get _total => _gross - (_discountValue ?? 0);
 
   /// O primeiro problema, com as MESMAS mensagens da API (`cleanSupplierPurchase`); null se estiver bem.
   String? _problem() {
@@ -176,6 +188,11 @@ class _PurchaseFormDialogState extends ConsumerState<PurchaseFormDialog> {
           if (l.description.text.trim().isEmpty) return "A linha \"outro\" precisa de uma descrição.";
       }
     }
+    final discount = _discountValue;
+    if (discount == null) return "O desconto tem de ser um número.";
+    if (discount < 0) return "O desconto não pode ser negativo.";
+    // em cêntimos: 0,1 + 0,2 não dá exatamente 0,3 em double
+    if ((discount * 100).round() > (_gross * 100).round()) return "O desconto não pode ser maior que o total da compra.";
     return null;
   }
 
@@ -187,6 +204,7 @@ class _PurchaseFormDialogState extends ConsumerState<PurchaseFormDialog> {
       supplier: _supplier.text.trim(),
       purchaseDate: _date,
       shippingCost: _shippingValue ?? 0,
+      discount: _discountValue ?? 0,
       note: note.isEmpty ? null : note,
       total: 0,
       lines: [
@@ -444,6 +462,18 @@ class _PurchaseFormDialogState extends ConsumerState<PurchaseFormDialog> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 12),
+            // o desconto do vendedor na compra toda: só baixa o total, os preços por rolo ficam
+            TextField(
+              controller: _discount,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: "Desconto",
+                suffixText: "€",
+                helperText: "Só baixa o total da compra; o preço de cada rolo fica como está.",
+              ),
+              onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 12),
             TextField(

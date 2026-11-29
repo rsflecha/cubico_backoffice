@@ -64,6 +64,21 @@ void main() {
     expect(find.textContaining("200 g ≈ 4,50 €"), findsOneWidget);
   });
 
+  testWidgets("com descontos: aparecem na nota do investido", (tester) async {
+    await _openCard(
+      tester,
+      _summary().copyWith(
+        invested: const InvestedBreakdown(total: 490, filament: 300, component: 120, other: 80, discount: 10),
+      ),
+    );
+    expect(find.textContaining("descontos −10,00 €"), findsOneWidget);
+  });
+
+  testWidgets("sem descontos: a nota não fala deles", (tester) async {
+    await _openCard(tester, _summary());
+    expect(find.textContaining("descontos"), findsNothing);
+  });
+
   testWidgets("desperdício negativo: traço e aviso, sem gramas", (tester) async {
     await _openCard(
       tester,

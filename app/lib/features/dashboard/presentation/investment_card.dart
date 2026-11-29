@@ -84,7 +84,9 @@ class _Content extends StatelessWidget {
           value: euro(invested.total),
           note:
               "filamento ${euro(invested.filament)} · componentes ${euro(invested.component)} · "
-              "outros ${euro(invested.other)}",
+              "outros ${euro(invested.other)}"
+              // os descontos dos vendedores já saíram do total; só se mostram quando há
+              "${invested.discount > 0 ? " · descontos −${euro(invested.discount)}" : ""}",
         ),
         _Line(label: "Vendas", value: euro(s.sales)),
         _Line(

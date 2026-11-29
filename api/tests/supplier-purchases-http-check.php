@@ -115,6 +115,13 @@ try {
     check('PUT: 200 com total 48', $c === 200 && abs((float) ($j3['total'] ?? 0) - 48.0) < 0.005, [$c, $j3]);
     [$c, , $j4] = call('PUT', "/supplier-purchases/$id", $purchase(0.0), $adminToken);
     check('PUT com preço 0: 422', $c === 422, [$c, $j4]);
+    // Desconto (migração 017): 48 − 8 = 40; maior que o total → 422; depois volta a 0
+    [$c, , $jd] = call('PUT', "/supplier-purchases/$id", ['discount' => 8] + $edit, $adminToken);
+    check('PUT com desconto 8: total 40 e discount 8', $c === 200 && abs((float) ($jd['total'] ?? 0) - 40.0) < 0.005 && (float) ($jd['discount'] ?? -1) === 8.0, [$c, $jd]);
+    [$c, , $jd] = call('PUT', "/supplier-purchases/$id", ['discount' => 48.01] + $edit, $adminToken);
+    check('PUT com desconto maior que o total: 422', $c === 422 && ($jd['error'] ?? '') === 'O desconto não pode ser maior que o total da compra.', [$c, $jd]);
+    [$c, , $jd] = call('PUT', "/supplier-purchases/$id", ['discount' => 0] + $edit, $adminToken);
+    check('PUT com desconto 0: total 48', $c === 200 && abs((float) ($jd['total'] ?? 0) - 48.0) < 0.005, [$c, $jd]);
     [$c, , $j4] = call('PUT', '/supplier-purchases/99999999', $purchase(10.0), $adminToken);
     check('PUT numa compra que não existe: 404 com mensagem', $c === 404 && ($j4['error'] ?? '') === 'Essa compra não existe.', [$c, $j4]);
 

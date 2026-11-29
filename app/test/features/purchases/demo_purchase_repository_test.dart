@@ -61,6 +61,23 @@ void main() {
     expect((await repo.fetchInvestmentSummary()).invested.total, closeTo(before, 0.001));
   });
 
+  test("desconto: baixa o total e o investido, não o filamento nem o preço do rolo", () async {
+    final before = (await repo.fetchInvestmentSummary()).invested;
+    final created = await repo.createPurchase(draft().copyWith(discount: 4));
+    // 2 × 15 + 3 + 5 de portes − 4 = 34
+    expect(created.total, closeTo(34, 0.001));
+    expect(created.discount, 4);
+    expect(created.lines.first.unitPrice, 15);
+    final after = (await repo.fetchInvestmentSummary()).invested;
+    expect(after.total, closeTo(before.total + 34, 0.001));
+    expect(after.discount, closeTo(before.discount + 4, 0.001));
+    expect(after.filament - before.filament, closeTo(30 + created.lines.first.shippingShare, 0.001));
+  });
+
+  test("desconto maior que o total: recusa", () async {
+    expect(() => repo.createPurchase(draft().copyWith(discount: 38.01)), throwsStateError);
+  });
+
   test("o resumo: lucro = lucro das encomendas - custos fixos", () async {
     final s = await repo.fetchInvestmentSummary();
     expect(s.profit, closeTo(s.ordersProfit - s.fixedCosts, 0.01));

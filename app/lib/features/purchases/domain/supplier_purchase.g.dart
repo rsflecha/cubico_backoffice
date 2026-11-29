@@ -44,6 +44,7 @@ _SupplierPurchase _$SupplierPurchaseFromJson(Map<String, dynamic> json) =>
       supplier: json['supplier'] as String,
       purchaseDate: dateOnlyFromJson(json['purchase_date'] as String),
       shippingCost: (json['shipping_cost'] as num).toDouble(),
+      discount: (json['discount'] as num?)?.toDouble() ?? 0,
       note: json['note'] as String?,
       total: (json['total'] as num).toDouble(),
       lines: (json['lines'] as List<dynamic>)
@@ -57,6 +58,7 @@ Map<String, dynamic> _$SupplierPurchaseToJson(_SupplierPurchase instance) =>
       'supplier': instance.supplier,
       'purchase_date': dateOnlyToJson(instance.purchaseDate),
       'shipping_cost': instance.shippingCost,
+      'discount': instance.discount,
       'note': instance.note,
       'total': instance.total,
       'lines': instance.lines.map((e) => e.toJson()).toList(),

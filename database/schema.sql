@@ -396,6 +396,7 @@ CREATE TABLE supplier_purchases (
   supplier      VARCHAR(80) NOT NULL,
   purchase_date DATE NOT NULL,
   shipping_cost DECIMAL(10,2) NOT NULL DEFAULT 0,        -- portes da compra toda
+  discount      DECIMAL(10,2) NOT NULL DEFAULT 0,        -- desconto do vendedor na compra toda (migração 017)
   note          VARCHAR(255),
   user_id       INT UNSIGNED NULL,
   created_at    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,

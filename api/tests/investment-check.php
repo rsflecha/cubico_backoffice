@@ -148,6 +148,18 @@ try {
     // Só F tem compra; G (vendido em 10 g) não tem nenhuma
     check('summary: filamento vendido sem compra', $s1['waste']['filaments_sold_without_purchase'] - $s0['waste']['filaments_sold_without_purchase'] === 1, [$s1['waste'], $s0['waste']]);
     check('summary: encomenda cancelada não conta filamento vendido sem compra', $s2['waste']['filaments_sold_without_purchase'] === $s0['waste']['filaments_sold_without_purchase'], $s2['waste']);
+
+    // Desconto (migração 017): sai do total investido e aparece à parte; os tipos não mudam.
+    // Fica no fim: a compra nova mexeria nas contagens dos casos acima.
+    $x0 = investmentSummary('2026-11-28');
+    createSupplierPurchase([
+        'supplier' => 'Com desconto', 'purchase_date' => '2026-01-11', 'shipping_cost' => 0, 'discount' => 4, 'note' => null,
+        'lines' => [['id' => null, 'kind' => 'filament', 'filament_id' => $mk('Teste invest desconto'), 'component_id' => null, 'description' => null, 'quantity' => 1, 'unit_price' => 20.0]],
+    ], null);
+    $x1 = investmentSummary('2026-11-28');
+    check('desconto: invested.filament +20 (preço normal)', near($d($x1, $x0, 'invested', 'filament'), 20), $d($x1, $x0, 'invested', 'filament'));
+    check('desconto: invested.discount +4', near(($x1['invested']['discount'] ?? 0) - ($x0['invested']['discount'] ?? 0), 4), $x1['invested']);
+    check('desconto: invested.total +16', near($d($x1, $x0, 'invested', 'total'), 16), $d($x1, $x0, 'invested', 'total'));
 } catch (Throwable $e) {
     $failures++;
     echo 'FAIL  exceção: ' . get_class($e) . ': ' . $e->getMessage() . "\n";

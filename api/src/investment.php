@@ -65,12 +65,14 @@ function investmentSummary(string $today): array
     $since = ($since === false || $since === null) ? null : (string) $since;
 
     // Investido, por tipo de linha: quantidade × preço + parte dos portes.
-    $invested = ['total' => 0.0, 'filament' => 0.0, 'component' => 0.0, 'other' => 0.0];
+    $invested = ['total' => 0.0, 'filament' => 0.0, 'component' => 0.0, 'other' => 0.0, 'discount' => 0.0];
     $rows = $pdo->query('SELECT kind, SUM(quantity * unit_price + shipping_share) AS v FROM supplier_purchase_lines GROUP BY kind')->fetchAll();
     foreach ($rows as $r) {
         $invested[(string) $r['kind']] = round(sqlFloat($r['v']), 2);
     }
-    $invested['total'] = round($invested['filament'] + $invested['component'] + $invested['other'], 2);
+    // Os descontos do vendedor (migração 017) saem do total, à parte: os tipos ficam pelo preço das linhas.
+    $invested['discount'] = round(sqlFloat($pdo->query('SELECT SUM(discount) FROM supplier_purchases')->fetchColumn()), 2);
+    $invested['total'] = round($invested['filament'] + $invested['component'] + $invested['other'] - $invested['discount'], 2);
 
     // Vendas e lucro das encomendas (todas, menos as canceladas).
     $lines = $pdo->query(

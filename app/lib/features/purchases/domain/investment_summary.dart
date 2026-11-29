@@ -11,6 +11,8 @@ abstract class InvestedBreakdown with _$InvestedBreakdown {
     required double filament,
     required double component,
     required double other,
+    // os descontos das compras (migração 017): já tirados ao total, à parte dos tipos
+    @Default(0) double discount,
   }) = _InvestedBreakdown;
 
   factory InvestedBreakdown.fromJson(Map<String, dynamic> json) => _$InvestedBreakdownFromJson(json);

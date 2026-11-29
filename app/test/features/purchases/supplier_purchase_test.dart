@@ -39,6 +39,11 @@ void main() {
     ],
   };
 
+  test("desconto: lê-se da API; sem o campo (API antiga) conta 0", () {
+    expect(SupplierPurchase.fromJson({...json, "discount": 2.5}).discount, 2.5);
+    expect(SupplierPurchase.fromJson(json).discount, 0);
+  });
+
   test("fromJson lê a compra, as linhas, o tipo e a data", () {
     final p = SupplierPurchase.fromJson(json);
     expect(p.id, 7);
