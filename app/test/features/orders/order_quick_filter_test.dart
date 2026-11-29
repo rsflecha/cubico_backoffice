@@ -82,6 +82,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text("Atrasadas"), findsOneWidget); // a etiqueta
+    // os separadores contam só o que o filtro deixa ver (antes diziam «Todas · 5»)
+    expect(find.text("Todas · 1"), findsOneWidget);
+    expect(find.text("Pendentes · 1"), findsOneWidget);
     expect(find.text("Cliente 4"), findsOneWidget);
     expect(find.text("Cliente 1"), findsNothing);
 

@@ -76,10 +76,13 @@ class OrdersScreen extends ConsumerWidget {
               data: (list) {
                 // só as do estado escolhido (ou todas)
                 final visible = list.where(matches).toList();
+                // os separadores de estado contam só o que o filtro do KPI deixa ver:
+                // com «Este mês» (6), dizer «Todas · 7» não batia com a lista
+                final counted = quick == null ? list : list.where((o) => quick.matches(o, now)).toList();
 
                 final chips = [
                   ChoiceChip(
-                    label: Text("Todas · ${list.length}"),
+                    label: Text("Todas · ${counted.length}"),
                     selected: selected == null,
                     onSelected: (_) => ref.read(selectedOrderStatusProvider.notifier).select(null),
                   ),
@@ -87,7 +90,7 @@ class OrdersScreen extends ConsumerWidget {
                     ChoiceChip(
                       label: Text(
                         "${status.pluralLabel} · "
-                        "${list.where((o) => o.status == status).length}",
+                        "${counted.where((o) => o.status == status).length}",
                       ),
                       selected: selected == status,
                       onSelected: (_) => ref.read(selectedOrderStatusProvider.notifier).select(status),
@@ -125,13 +128,13 @@ class OrdersScreen extends ConsumerWidget {
                                 isExpanded: true, // textos compridos acabam em "…" em vez de transbordar
                                 decoration: const InputDecoration(labelText: "Estado"),
                                 items: [
-                                  DropdownMenuItem(value: null, child: Text("Todas · ${list.length}")),
+                                  DropdownMenuItem(value: null, child: Text("Todas · ${counted.length}")),
                                   for (final status in OrderStatus.values)
                                     DropdownMenuItem(
                                       value: status,
                                       child: Text(
                                         "${status.pluralLabel} · "
-                                        "${list.where((o) => o.status == status).length}",
+                                        "${counted.where((o) => o.status == status).length}",
                                       ),
                                     ),
                                 ],
