@@ -26,6 +26,10 @@ portfólio** do Rui, que acabou um curso de Flutter em outubro de 2026.
 - Pergunta as versões dos pacotes antes de explicar algo que mude entre versões (Riverpod, GoRouter…).
 - Antes de cada commit: `flutter analyze` sem problemas e `flutter test` a passar.
 
+## Prioridades
+
+- Se uma skill contrariar este ficheiro, segue este ficheiro. Usa as skills só como referência para explicar e rever. Não escrevas ficheiros completos.
+
 ## Segurança
 
 - **Nunca ler, mostrar nem copiar o conteúdo dos ficheiros `.env`** (palavras-passe da base de dados, segredo JWT).
