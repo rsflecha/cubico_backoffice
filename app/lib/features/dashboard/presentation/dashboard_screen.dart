@@ -7,13 +7,13 @@ import 'package:cubico_backoffice/features/orders/presentation/widgets/status_ba
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart';
 import 'package:cubico_backoffice/features/costs/domain/fixed_cost.dart';
 import 'package:cubico_backoffice/features/costs/presentation/costs_providers.dart';
 import 'package:cubico_backoffice/features/dashboard/domain/attention.dart';
 import 'package:cubico_backoffice/features/dashboard/domain/month_summary.dart';
 import 'package:cubico_backoffice/features/dashboard/presentation/investment_card.dart';
+import 'package:cubico_backoffice/features/dashboard/presentation/sales_chart.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -138,23 +138,8 @@ class DashboardScreen extends ConsumerWidget {
                 const SizedBox(height: 24),
                 Card(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 24, 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text("Vendas e lucro · últimos 14 dias", style: Theme.of(context).textTheme.titleMedium),
-                        const SizedBox(height: 16),
-                        SizedBox(height: 240, child: _chart(list, compact: isPhone)),
-                        const SizedBox(height: 8),
-                        const Row(
-                          children: [
-                            _Legend(color: AppColors.orange, label: "Vendas"),
-                            SizedBox(width: 16),
-                            _Legend(color: AppColors.success, label: "Lucro"),
-                          ],
-                        ),
-                      ],
-                    ),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 24, 12),
+                    child: SalesChart(orders: list, compact: isPhone),
                   ),
                 ),
               ],
@@ -281,107 +266,6 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-
-  /// O gráfico: um ponto por dia, das vendas e do lucro.
-  /// [compact]: telemóvel, com menos espaço para as datas por baixo.
-  Widget _chart(List<Order> orders, {bool compact = false}) {
-    // os últimos 14 dias; hoje só entra se já tiver encomendas (um 0 a meio do dia
-    // desenhava uma queda que ainda não aconteceu)
-    final days = chartDays(orders, DateTime.now());
-    final start = days.first.day;
-
-    final sales = [for (var i = 0; i < days.length; i++) FlSpot(i.toDouble(), days[i].sales)];
-    final profit = [for (var i = 0; i < days.length; i++) FlSpot(i.toDouble(), days[i].profit)];
-
-    LineChartBarData line(List<FlSpot> spots, Color color) => LineChartBarData(
-      spots: spots,
-      color: color,
-      barWidth: 2.5,
-      // retas de dia a dia, com um ponto em cada dia: a curva "suavizada" desenhava
-      // subidas e descidas entre os dias que não aconteceram
-      isCurved: false,
-      dotData: FlDotData(
-        getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(radius: 3, color: color, strokeWidth: 0),
-      ),
-    );
-
-    return LineChart(
-      LineChartData(
-        minY: 0,
-        lineBarsData: [line(sales, AppColors.orange), line(profit, AppColors.success)],
-        gridData: const FlGridData(drawVerticalLine: false),
-        borderData: FlBorderData(show: false),
-        // a caixinha que aparece ao passar por cima: valores em euros, com 2 casas
-        lineTouchData: LineTouchData(
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => AppColors.black,
-            getTooltipItems: (spots) => [
-              for (final s in spots)
-                LineTooltipItem(
-                  "${s.barIndex == 0 ? "Vendas" : "Lucro"}: ${euro(s.y)}",
-                  TextStyle(
-                    color: s.barIndex == 0 ? AppColors.orange : AppColors.successOnDark,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-            ],
-          ),
-        ),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 44,
-              getTitlesWidget: (value, meta) => Text("${value.toInt()} €", style: const TextStyle(fontSize: 12)),
-            ),
-          ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              // um dia sim, um dia não, para os textos não se atropelarem;
-              // no telemóvel, de 4 em 4 dias (7 datas não cabiam em ~300 px)
-              interval: compact ? 4 : 2,
-              // o fl_chart desenha sempre também a última data (dia 13), fora do intervalo:
-              // ficava colada à anterior ("24 nov26 nov"). Só se escrevem as do intervalo.
-              getTitlesWidget: (value, meta) {
-                final step = compact ? 4 : 2;
-                if (value.toInt() % step != 0) return const SizedBox.shrink();
-                return Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    shortDate(start.add(Duration(days: value.toInt()))),
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Um quadradinho de cor com o nome da linha.
-class _Legend extends StatelessWidget {
-  const _Legend({required this.color, required this.label});
-
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(width: 12, height: 12, color: color),
-        const SizedBox(width: 6),
-        Text(label),
-      ],
     );
   }
 }

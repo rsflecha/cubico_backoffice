@@ -58,5 +58,6 @@ void main() {
   test("o texto da barra lateral lê-se no fundo escuro", () {
     expect(contrast(AppColors.sidebarText, AppColors.black), greaterThanOrEqualTo(4.5));
     expect(contrast(AppColors.successOnDark, AppColors.black), greaterThanOrEqualTo(4.5));
+    expect(contrast(AppColors.orangeOnDark, AppColors.black), greaterThanOrEqualTo(4.5));
   });
 }

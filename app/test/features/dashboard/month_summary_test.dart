@@ -83,6 +83,46 @@ void main() {
     });
   });
 
+  group("períodos do gráfico", () {
+    final now = DateTime(2026, 11, 29, 10);
+
+    test("7 e 30 dias: começam no dia certo", () {
+      final week = chartDays([_order(1, DateTime(2026, 11, 29, 8), 5)], now, days: 7);
+      expect(week.length, 7);
+      expect(week.first.day, DateTime(2026, 11, 23));
+      final month = chartDays([], now, days: 30);
+      expect(month.length, 29); // hoje sem encomendas fica de fora
+      expect(month.first.day, DateTime(2026, 10, 31));
+    });
+
+    test("totais do período e do período anterior, sem as canceladas", () {
+      final t = periodTotals([
+        _order(1, DateTime(2026, 11, 29, 8), 10), // hoje: conta
+        _order(2, DateTime(2026, 11, 23), 5), // 1.º dia dos 7: conta
+        _order(3, DateTime(2026, 11, 22), 7), // período anterior
+        _order(4, DateTime(2026, 11, 16), 3), // 1.º dia do anterior
+        _order(5, DateTime(2026, 11, 15), 100), // fora dos dois
+        _order(6, DateTime(2026, 11, 24), 50, status: OrderStatus.cancelled),
+      ], now, days: 7);
+      expect(t.current.sales, 15);
+      expect(t.current.orders, 2);
+      expect(t.previous.sales, 10);
+    });
+  });
+
+  group("escala do gráfico", () {
+    test("números redondos, cerca de 4 linhas", () {
+      expect(niceStep(40), 10);
+      expect(niceStep(175), 50);
+      expect(niceStep(1234), 500);
+    });
+
+    test("nunca menos de 1 € nem 0", () {
+      expect(niceStep(0), 10);
+      expect(niceStep(3), 1);
+    });
+  });
+
   group("cartões por linha", () {
     test("no telemóvel, 2 por linha", () {
       expect(kpiColumns(7, 360, isPhone: true), 2);

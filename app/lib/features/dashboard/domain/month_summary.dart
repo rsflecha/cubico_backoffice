@@ -74,6 +74,28 @@ List<ChartDay> chartDays(List<Order> orders, DateTime now, {int days = 14}) {
   return result;
 }
 
+/// Os totais dos últimos [days] dias (hoje incluído) e dos [days] dias antes desses,
+/// para o cabeçalho do gráfico dizer se o período foi melhor ou pior que o anterior.
+({PeriodTotals current, PeriodTotals previous}) periodTotals(List<Order> orders, DateTime now, {required int days}) {
+  final tomorrow = DateTime(now.year, now.month, now.day + 1);
+  final start = DateTime(now.year, now.month, now.day - (days - 1));
+  final previousStart = DateTime(start.year, start.month, start.day - days);
+  return (current: _totals(orders, start, tomorrow), previous: _totals(orders, previousStart, start));
+}
+
+/// O passo da escala do gráfico: um número redondo (1, 2 ou 5 × 10ⁿ) que dá
+/// cerca de 4 linhas até [maxValue]. Nunca menos de 1 € (e 10 € quando não há vendas).
+double niceStep(double maxValue) {
+  if (maxValue <= 0) return 10;
+  final raw = maxValue / 4;
+  final magnitude = pow(10, (log(raw) / ln10).floor()).toDouble();
+  for (final m in const [1, 2, 5, 10]) {
+    final step = m * magnitude;
+    if (step >= raw) return max(1, step);
+  }
+  return max(1, 10 * magnitude);
+}
+
 /// Quantos cartões de números por linha.
 /// Telemóvel: 2. Ecrã maior: os que couberem com pelo menos [minWidth] px,
 /// repartidos por igual entre as linhas (7 cartões ficam 4 + 3, e não 6 + 1).

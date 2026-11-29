@@ -12,6 +12,7 @@ abstract final class AppColors {
   static const danger = Color(0xFFB91C1C); // atrasada, prejuízo, erro
   static const success = Color(0xFF15803D); // pago, lucro no gráfico
   static const successOnDark = Color(0xFF4ADE80); // o mesmo verde sobre fundo escuro
+  static const orangeOnDark = Color(0xFFFDBA74); // o laranja da marca sobre fundo escuro (caixa do gráfico)
   static const warning = Color(0xFFB45309); // por pagar, avisos
   static const warningSurface = Color(0xFFFEF3C7); // fundo de um aviso
   static const warningBorder = Color(0xFFF59E0B);
