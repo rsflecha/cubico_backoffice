@@ -1,22 +1,38 @@
 import 'package:cubico_backoffice/app/theme.dart';
 import 'package:cubico_backoffice/core/formatting.dart';
+import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart';
+import 'package:cubico_backoffice/features/costs/domain/fixed_cost.dart';
+import 'package:cubico_backoffice/features/costs/domain/sales_channel.dart';
+import 'package:cubico_backoffice/features/costs/presentation/costs_providers.dart';
+import 'package:cubico_backoffice/features/dashboard/domain/attention.dart';
+import 'package:cubico_backoffice/features/dashboard/domain/dashboard_insights.dart';
+import 'package:cubico_backoffice/features/dashboard/domain/month_summary.dart';
+import 'package:cubico_backoffice/features/dashboard/presentation/investment_card.dart';
+import 'package:cubico_backoffice/features/dashboard/presentation/sales_chart.dart';
+import 'package:cubico_backoffice/features/dashboard/presentation/widgets/channel_donut.dart';
+import 'package:cubico_backoffice/features/dashboard/presentation/widgets/dashboard_panel.dart';
+import 'package:cubico_backoffice/features/dashboard/presentation/widgets/kpi_card.dart';
+import 'package:cubico_backoffice/features/dashboard/presentation/widgets/recent_activity_list.dart';
+import 'package:cubico_backoffice/features/dashboard/presentation/widgets/top_products_bars.dart';
 import 'package:cubico_backoffice/features/orders/domain/order.dart';
 import 'package:cubico_backoffice/features/orders/presentation/order_labels.dart';
 import 'package:cubico_backoffice/features/orders/presentation/orders_providers.dart';
 import 'package:cubico_backoffice/features/orders/presentation/widgets/status_badge.dart';
+import 'package:cubico_backoffice/features/products/domain/product.dart';
+import 'package:cubico_backoffice/features/products/presentation/products_providers.dart';
+import 'package:cubico_backoffice/features/purchases/presentation/purchases_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart';
-import 'package:cubico_backoffice/features/costs/domain/fixed_cost.dart';
-import 'package:cubico_backoffice/features/costs/presentation/costs_providers.dart';
-import 'package:cubico_backoffice/features/dashboard/domain/attention.dart';
-import 'package:cubico_backoffice/features/dashboard/domain/month_summary.dart';
-import 'package:cubico_backoffice/features/dashboard/presentation/investment_card.dart';
-import 'package:cubico_backoffice/features/dashboard/presentation/sales_chart.dart';
 
+/// Dashboard v2 (esboço em docs/ecras/dashboard-v2-esboco.md): números (KPIs), gráfico de área,
+/// atividade recente, vendas por canal, produtos mais vendidos, o que precisa de atenção e o
+/// investimento. Cores só do tema (`colorScheme` e `AppStatusColors`).
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
+
+  /// A partir desta largura (do conteúdo, sem a barra lateral) os cartões grandes vão aos pares.
+  static const _twoColumns = 900.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -29,11 +45,20 @@ class DashboardScreen extends ConsumerWidget {
         title: const Text("Dashboard"),
         actions: [
           IconButton(
+            tooltip: "Atualizar",
+            icon: const Icon(Icons.refresh),
+            onPressed: () {
+              ref.invalidate(ordersProvider);
+              if (canSeeCosts) ref.invalidate(fixedCostsProvider);
+              if (isAdmin) ref.invalidate(investmentSummaryProvider);
+            },
+          ),
+          IconButton(
             tooltip: "A minha conta",
             icon: const Icon(Icons.account_circle_outlined),
             onPressed: () => _showAccount(context, ref),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: AppSpacing.sm),
         ],
       ),
       body: orders.when(
@@ -44,190 +69,12 @@ class DashboardScreen extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Text("Não foi possível carregar as encomendas."),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               FilledButton(onPressed: () => ref.invalidate(ordersProvider), child: const Text("Tentar outra vez")),
             ],
           ),
         ),
-        data: (list) {
-          final now = DateTime.now();
-          // este mês até hoje (sem as canceladas) e o mês anterior até ao mesmo dia
-          final comparison = monthComparison(list, now);
-          final month = comparison.current;
-          final before = comparison.previous;
-          final sales = month.sales;
-          final profit = month.profit;
-          // "mês passado até dia 29: 98,20 €" — o número sozinho não diz se é bom ou mau
-          String vsBefore(String value) => "mês passado até dia ${comparison.previousLastDay}: $value";
-          // os custos fixos do mês (Etsy Plus…), tirados ao lucro das encomendas.
-          // Só o administrador os pede (ao colaborador, a API responderia 403).
-          // null = ainda não chegaram ou falharam: mostra-se "—", nunca um 0 € que parece verdade.
-          final List<FixedCost>? fixedList = canSeeCosts ? ref.watch(fixedCostsProvider).value : null;
-          final double? fixedCosts = fixedList
-              ?.where((c) => c.isActiveIn(now.year, now.month)) // só os que se pagam neste mês
-              .fold<double>(0.0, (sum, c) => sum + c.monthlyValue);
-          final double? netProfit = fixedCosts == null ? null : profit - fixedCosts;
-          final pending = list
-              .where((o) => o.status == OrderStatus.pending || o.status == OrderStatus.inProduction)
-              .toList();
-          final overdue = list.where((o) => o.isOverdueAt(now)).toList();
-          // a lista de baixo: as por fazer e todas as atrasadas (também as prontas por enviar)
-          final attention = attentionOrders(list, now);
-
-          final isPhone = MediaQuery.sizeOf(context).width < 600;
-
-          return ListView(
-            padding: EdgeInsets.all(isPhone ? AppSpacing.md : AppSpacing.xl),
-            children: [
-              // LayoutBuilder: os cartões repartem a largura toda. Telemóvel: 2 por linha;
-              // ecrã grande: linhas equilibradas (7 cartões = 4 + 3), sem um buraco à direita
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final gap = isPhone ? 12.0 : 16.0;
-                  final count = canSeeCosts ? 7 : 2;
-                  final columns = kpiColumns(count, constraints.maxWidth, isPhone: isPhone, gap: gap);
-                  // floorToDouble: um píxel a mais e o último cartão saltava de linha
-                  final width = ((constraints.maxWidth - gap * (columns - 1)) / columns).floorToDouble();
-                  return Wrap(
-                    spacing: gap,
-                    runSpacing: gap,
-                    children: [
-                      if (canSeeCosts) ...[
-                        _kpi(context, "Vendas do mês", euro(sales), width: width, note: vsBefore(euro(before.sales))),
-                        // cor só no que precisa de atenção: o lucro só fica vermelho se for negativo
-                        _kpi(
-                          context,
-                          "Lucro do mês",
-                          euro(profit),
-                          width: width,
-                          color: profit < 0 ? AppColors.danger : null,
-                          note: vsBefore(euro(before.profit)),
-                        ),
-                        _kpi(context, "Custos fixos do mês", fixedCosts == null ? "—" : euro(fixedCosts), width: width),
-                        _kpi(
-                          context,
-                          "Lucro depois dos fixos",
-                          netProfit == null ? "—" : euro(netProfit),
-                          width: width,
-                          color: netProfit != null && netProfit < 0 ? AppColors.danger : null,
-                        ),
-                        _kpi(
-                          context,
-                          "Encomendas do mês",
-                          "${month.orders}",
-                          width: width,
-                          note: vsBefore("${before.orders}"),
-                        ),
-                      ],
-                      _kpi(context, "Por fazer", "${pending.length}", width: width),
-                      _kpi(
-                        context,
-                        "Atrasadas",
-                        "${overdue.length}",
-                        width: width,
-                        color: overdue.isEmpty ? null : AppColors.danger,
-                      ),
-                    ],
-                  );
-                },
-              ),
-              // o gráfico tem o lucro: só para quem pode ver custos.
-              // `...[ ]` põe os DOIS (espaço e cartão) dentro do if; sem ele,
-              // o if só apanhava o SizedBox e o colaborador via o gráfico.
-              if (canSeeCosts) ...[
-                const SizedBox(height: 24),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 24, 12),
-                    child: SalesChart(orders: list, compact: isPhone),
-                  ),
-                ),
-              ],
-              if (isAdmin) ...[const SizedBox(height: 24), const InvestmentCard()],
-              const SizedBox(height: 24),
-              Text("Precisam de atenção", style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              if (attention.isEmpty)
-                const Text("Nada por fazer. 🎉")
-              else
-                Card(
-                  child: Column(
-                    children: [
-                      // já vem ordenada: as atrasadas primeiro, depois pelo prazo
-                      for (final o in attention)
-                        ListTile(
-                          leading: Text(
-                            "#${o.orderNumber}",
-                            style: AppTextStyles.mono.copyWith(color: AppColors.goldText, fontWeight: FontWeight.w700),
-                          ),
-                          title: Text(o.customerName),
-                          subtitle: Text(
-                            o.shipByDate == null
-                                ? "Sem prazo"
-                                : o.isOverdueAt(now)
-                                ? "Prazo ${shortDate(o.shipByDate!)} · atrasada"
-                                : "Prazo ${shortDate(o.shipByDate!)}",
-                          ),
-                          trailing: StatusBadge(o.status),
-                          onTap: () => context.push("/orders/${o.id}"),
-                        ),
-                    ],
-                  ),
-                ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  /// Um cartão com um número grande.
-  Widget _kpi(
-    BuildContext context,
-    String label,
-    String value, {
-    Color? color,
-    double width = 220,
-    String? note, // linha pequena por baixo: a comparação com o mês anterior
-  }) {
-    return SizedBox(
-      width: width,
-      child: Card(
-        margin: EdgeInsets.zero, // o espaço entre cartões é o do Wrap
-        // altura mínima igual para todos: os cartões sem nota ficavam mais baixos
-        // que os vizinhos e as linhas desalinhavam
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 104),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // o nome pode ir a 2 linhas ("Lucro depois dos fixos")
-                Text(label, style: Theme.of(context).textTheme.bodySmall, maxLines: 2),
-                const SizedBox(height: 6),
-                // FittedBox: se o valor não couber (ex.: "1 234,56 €" num cartão
-                // estreito), encolhe a letra em vez de partir ou cortar
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    value,
-                    style: AppTextStyles.mono.copyWith(fontSize: 24, fontWeight: FontWeight.w700, color: color),
-                  ),
-                ),
-                if (note != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    note,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
-                    maxLines: 2,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
+        data: (list) => _Body(orders: list, canSeeCosts: canSeeCosts, isAdmin: isAdmin),
       ),
     );
   }
@@ -253,7 +100,7 @@ class DashboardScreen extends ConsumerWidget {
                 title: Text(user.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text("${user.email} · ${user.isAdmin ? "Administrador" : "Colaborador"}"),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.md),
               OutlinedButton.icon(
                 onPressed: () {
                   Navigator.pop(context); // fecha a folha
@@ -266,6 +113,279 @@ class DashboardScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// O conteúdo, já com as encomendas carregadas.
+class _Body extends ConsumerWidget {
+  const _Body({required this.orders, required this.canSeeCosts, required this.isAdmin});
+
+  final List<Order> orders;
+  final bool canSeeCosts;
+  final bool isAdmin;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final now = DateTime.now();
+    final isPhone = MediaQuery.sizeOf(context).width < 600;
+    const gap = SizedBox(height: AppSpacing.lg);
+
+    // os nomes dos canais e dos produtos (os números das contas vêm só das encomendas)
+    final channels = ref.watch(salesChannelsProvider).value ?? const <SalesChannel>[];
+    final products = ref.watch(productsProvider).value ?? const <Product>[];
+    final variants = ref.watch(allVariantsProvider);
+    String channelName(int? id) =>
+        id == null ? "Outros" : channels.where((c) => c.id == id).firstOrNull?.name ?? "Canal $id";
+    String productName(int? id) =>
+        id == null ? "Produto apagado" : products.where((p) => p.id == id).firstOrNull?.name ?? "Produto $id";
+
+    final kpis = _Kpis(orders: orders, now: now, canSeeCosts: canSeeCosts, compact: isPhone);
+
+    final chart = Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 24, 12),
+        child: SalesChart(orders: orders, compact: isPhone),
+      ),
+    );
+
+    final activity = DashboardPanel(
+      title: "Atividade recente",
+      trailing: TextButton(onPressed: () => context.go("/orders"), child: const Text("Ver todas")),
+      child: RecentActivityList(
+        items: recentActivity(orders, limit: isPhone ? 5 : 6),
+        now: now,
+        showMoney: canSeeCosts,
+        onOpen: (o) => context.push("/orders/${o.id}"),
+      ),
+    );
+
+    final donut = DashboardPanel(
+      title: "Vendas por canal",
+      subtitle: monthYearText(now),
+      child: ChannelDonut(channels: salesByChannel(orders, now), channelName: channelName),
+    );
+
+    final bars = DashboardPanel(
+      title: "Produtos mais vendidos",
+      subtitle: monthYearText(now),
+      // sem as variantes não se sabe de que produto é cada linha: esperar, nunca «Produto apagado» a mais
+      child: variants.when(
+        loading: () => const Padding(
+          padding: EdgeInsets.all(AppSpacing.xl),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+        error: (e, s) => Row(
+          children: [
+            const Expanded(child: Text("Não foi possível carregar os produtos.")),
+            TextButton(onPressed: () => ref.invalidate(allVariantsProvider), child: const Text("Tentar outra vez")),
+          ],
+        ),
+        data: (vs) => TopProductsBars(
+          products: topProducts(orders, now, {for (final v in vs) v.id: v.productId}),
+          productName: productName,
+          showMoney: canSeeCosts,
+        ),
+      ),
+    );
+
+    final attention = _Attention(orders: orders, now: now);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= DashboardScreen._twoColumns;
+        // dois cartões lado a lado no ecrã grande; um por baixo do outro no estreito
+        Widget pair(Widget a, Widget b, {int flexA = 1, int flexB = 1}) => wide
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(flex: flexA, child: a),
+                  const SizedBox(width: AppSpacing.lg),
+                  Expanded(flex: flexB, child: b),
+                ],
+              )
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [a, gap, b]);
+
+        return ListView(
+          padding: EdgeInsets.all(isPhone ? AppSpacing.md : AppSpacing.xl),
+          children: [
+            Text(
+              "Como está a loja em ${monthYearText(now)}",
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            kpis,
+            gap,
+            // no ecrã estreito, o que pede ação sobe logo para baixo dos números
+            if (!wide) ...[attention, gap],
+            // o gráfico, o donut e os euros: só para quem pode ver custos
+            if (canSeeCosts) pair(chart, activity, flexA: 2) else activity,
+            gap,
+            if (canSeeCosts) pair(donut, bars) else bars,
+            if (wide) ...[gap, if (isAdmin) pair(attention, const InvestmentCard()) else attention],
+            if (!wide && isAdmin) ...[gap, const InvestmentCard()],
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Os cartões de números. Administrador: 8 (4 + 4 no ecrã grande); colaborador: 2, sem euros.
+class _Kpis extends ConsumerWidget {
+  const _Kpis({required this.orders, required this.now, required this.canSeeCosts, required this.compact});
+
+  final List<Order> orders;
+  final DateTime now;
+  final bool canSeeCosts;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // este mês até hoje (sem as canceladas) e o mês anterior até ao mesmo dia
+    final comparison = monthComparison(orders, now);
+    final month = comparison.current;
+    final before = comparison.previous;
+    // "mês passado até dia 29: 98,20 €" — o número sozinho não diz se é bom ou mau
+    String vsBefore(String value) => "mês passado até dia ${comparison.previousLastDay}: $value";
+    // os custos fixos do mês (Etsy Plus…), tirados ao lucro das encomendas. Só o administrador
+    // os pede (ao colaborador a API responderia 403). null = ainda não chegaram: «—», nunca 0 €.
+    final List<FixedCost>? fixedList = canSeeCosts ? ref.watch(fixedCostsProvider).value : null;
+    final double? fixedCosts = fixedList
+        ?.where((c) => c.isActiveIn(now.year, now.month))
+        .fold<double>(0.0, (sum, c) => sum + c.monthlyValue);
+    final double? netProfit = fixedCosts == null ? null : month.profit - fixedCosts;
+    final avg = averageOrderValue(month);
+    final avgBefore = averageOrderValue(before);
+    final pending = orders.where((o) => o.status == OrderStatus.pending || o.status == OrderStatus.inProduction);
+    final overdue = orders.where((o) => o.isOverdueAt(now)).length;
+
+    final cards = <Widget>[
+      if (canSeeCosts) ...[
+        KpiCard(
+          label: "Vendas do mês",
+          value: euro(month.sales),
+          icon: Icons.euro,
+          note: vsBefore(euro(before.sales)),
+          trendPct: changePct(month.sales, before.sales),
+          compact: compact,
+        ),
+        KpiCard(
+          label: "Lucro do mês",
+          value: euro(month.profit),
+          icon: Icons.savings_outlined,
+          note: vsBefore(euro(before.profit)),
+          trendPct: changePct(month.profit, before.profit),
+          negative: month.profit < 0,
+          compact: compact,
+        ),
+        KpiCard(
+          label: "Encomendas do mês",
+          value: "${month.orders}",
+          icon: Icons.shopping_bag_outlined,
+          note: vsBefore("${before.orders}"),
+          trendPct: changePct(month.orders.toDouble(), before.orders.toDouble()),
+          compact: compact,
+        ),
+        KpiCard(
+          label: "Valor médio por encomenda",
+          value: avg == null ? "—" : euro(avg),
+          icon: Icons.sell_outlined,
+          note: avgBefore == null ? null : vsBefore(euro(avgBefore)),
+          trendPct: avg == null || avgBefore == null ? null : changePct(avg, avgBefore),
+          compact: compact,
+        ),
+        KpiCard(
+          label: "Custos fixos do mês",
+          value: fixedCosts == null ? "—" : euro(fixedCosts),
+          icon: Icons.receipt_outlined,
+          compact: compact,
+        ),
+        KpiCard(
+          label: "Lucro depois dos fixos",
+          value: netProfit == null ? "—" : euro(netProfit),
+          icon: Icons.account_balance_wallet_outlined,
+          negative: netProfit != null && netProfit < 0,
+          compact: compact,
+        ),
+      ],
+      KpiCard(label: "Por fazer", value: "${pending.length}", icon: Icons.print_outlined, compact: compact),
+      KpiCard(
+        label: "Atrasadas",
+        value: "$overdue",
+        icon: Icons.schedule,
+        alert: overdue > 0,
+        compact: compact,
+      ),
+    ];
+
+    // LayoutBuilder: os cartões repartem a largura toda, em linhas equilibradas (8 = 4 + 4)
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final gap = compact ? AppSpacing.md : AppSpacing.lg;
+        // letra muito grande no telemóvel: 1 por linha, para os números não encolherem demais
+        final bigText = MediaQuery.textScalerOf(context).scale(14) > 21;
+        final columns = compact && bigText
+            ? 1
+            : kpiColumns(cards.length, constraints.maxWidth, isPhone: compact, minWidth: 220, gap: gap);
+        // floorToDouble: um píxel a mais e o último cartão saltava de linha
+        final width = ((constraints.maxWidth - gap * (columns - 1)) / columns).floorToDouble();
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [for (final c in cards) SizedBox(width: width, child: c)],
+        );
+      },
+    );
+  }
+}
+
+/// «Precisam de atenção»: as por fazer e todas as atrasadas (também as prontas por enviar).
+class _Attention extends StatelessWidget {
+  const _Attention({required this.orders, required this.now});
+
+  final List<Order> orders;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final list = attentionOrders(orders, now);
+    return DashboardPanel(
+      title: "Precisam de atenção",
+      child: list.isEmpty
+          ? Row(
+              children: [
+                Icon(Icons.check_circle_outline, color: AppStatusColors.of(context).success),
+                const SizedBox(width: AppSpacing.sm),
+                const Text("Nada por fazer."),
+              ],
+            )
+          : Column(
+              children: [
+                // já vem ordenada: as atrasadas primeiro, depois pelo prazo
+                for (final o in list)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Text(
+                      "#${o.orderNumber}",
+                      style: AppTextStyles.mono.copyWith(color: scheme.secondary, fontWeight: FontWeight.w700),
+                    ),
+                    title: Text(o.customerName),
+                    subtitle: Text(
+                      o.shipByDate == null
+                          ? "Sem prazo"
+                          : o.isOverdueAt(now)
+                          ? "Prazo ${shortDate(o.shipByDate!)} · atrasada"
+                          : "Prazo ${shortDate(o.shipByDate!)}",
+                    ),
+                    trailing: StatusBadge(o.status),
+                    onTap: () => context.push("/orders/${o.id}"),
+                  ),
+              ],
+            ),
     );
   }
 }

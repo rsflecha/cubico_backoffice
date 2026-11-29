@@ -78,11 +78,11 @@ class _SalesChartState extends State<SalesChart> {
         const SizedBox(height: 20),
         SizedBox(height: 240, child: _chart(days, start)),
         const SizedBox(height: 8),
-        const Row(
+        Row(
           children: [
-            _Legend(color: AppColors.goldText, label: "Vendas"),
-            SizedBox(width: 16),
-            _Legend(color: AppColors.success, label: "Lucro"),
+            _Legend(color: theme.colorScheme.secondary, label: "Vendas"),
+            const SizedBox(width: AppSpacing.lg),
+            _Legend(color: AppStatusColors.of(context).success, label: "Lucro"),
           ],
         ),
       ],
@@ -90,6 +90,10 @@ class _SalesChartState extends State<SalesChart> {
   }
 
   Widget _chart(List<ChartDay> days, DateTime start) {
+    // cores só do tema: o gráfico segue o ThemeData (e um futuro modo escuro)
+    final scheme = Theme.of(context).colorScheme;
+    final status = AppStatusColors.of(context);
+    final axis = TextStyle(fontSize: 12, color: scheme.onSurfaceVariant);
     final top = days.fold(0.0, (m, d) => d.sales > m ? d.sales : m);
     final step = niceStep(top);
     // o topo da escala: o múltiplo do passo logo acima do maior valor (com folga para a caixa)
@@ -110,7 +114,7 @@ class _SalesChartState extends State<SalesChart> {
       dotData: FlDotData(
         checkToShowDot: (spot, bar) => spot.y != 0,
         getDotPainter: (spot, percent, bar, index) =>
-            FlDotCirclePainter(radius: 3.5, color: color, strokeWidth: 2, strokeColor: Colors.white),
+            FlDotCirclePainter(radius: 3.5, color: color, strokeWidth: 2, strokeColor: scheme.surface),
       ),
       // a área por baixo da linha, a desvanecer até ao fundo
       belowBarData: BarAreaData(
@@ -144,33 +148,33 @@ class _SalesChartState extends State<SalesChart> {
         minY: 0,
         maxY: maxY,
         lineBarsData: [
-          line(spots((d) => d.sales), AppColors.goldText, 0.45, area: AppColors.gold), // linha legível, área no dourado da marca
-          line(spots((d) => d.profit), AppColors.success, 0.16),
+          line(spots((d) => d.sales), scheme.secondary, 0.45, area: scheme.secondaryContainer), // linha legível, área no dourado da marca
+          line(spots((d) => d.profit), status.success, 0.16),
         ],
         borderData: FlBorderData(show: false),
         gridData: FlGridData(
           drawVerticalLine: false,
           horizontalInterval: step,
-          getDrawingHorizontalLine: (value) => const FlLine(color: AppColors.border, strokeWidth: 1, dashArray: [4, 4]),
+          getDrawingHorizontalLine: (value) => FlLine(color: scheme.outlineVariant, strokeWidth: 1, dashArray: [4, 4]),
         ),
         lineTouchData: LineTouchData(
           // ao tocar: uma linha vertical tracejada e os pontos maiores
           getTouchedSpotIndicator: (bar, indexes) => [
             for (final _ in indexes)
               TouchedSpotIndicatorData(
-                FlLine(color: AppColors.textMuted.withValues(alpha: 0.5), strokeWidth: 1.5, dashArray: [3, 3]),
+                FlLine(color: scheme.onSurfaceVariant.withValues(alpha: 0.5), strokeWidth: 1.5, dashArray: [3, 3]),
                 FlDotData(
                   getDotPainter: (spot, percent, b, index) => FlDotCirclePainter(
                     radius: 6,
-                    color: bar.color ?? AppColors.goldText,
+                    color: bar.color ?? scheme.secondary,
                     strokeWidth: 2.5,
-                    strokeColor: Colors.white,
+                    strokeColor: scheme.surface,
                   ),
                 ),
               ),
           ],
           touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => AppColors.ink,
+            getTooltipColor: (_) => scheme.primary,
             tooltipBorderRadius: AppRadius.large,
             tooltipPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
             fitInsideHorizontally: true,
@@ -180,12 +184,12 @@ class _SalesChartState extends State<SalesChart> {
                 LineTooltipItem(
                   // a data só na primeira linha da caixa
                   s.barIndex == 0 ? "${_weekdayDate(start, s.x.toInt())}\n" : "",
-                  const TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 12),
+                  TextStyle(color: scheme.onPrimary, fontWeight: FontWeight.w600, fontSize: 12),
                   children: [
                     TextSpan(
                       text: "${s.barIndex == 0 ? "Vendas" : "Lucro"}: ${euro(s.y)}",
                       style: TextStyle(
-                        color: s.barIndex == 0 ? AppColors.gold : AppColors.successOnDark,
+                        color: s.barIndex == 0 ? scheme.secondaryContainer : scheme.onPrimary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -204,7 +208,7 @@ class _SalesChartState extends State<SalesChart> {
               interval: step,
               getTitlesWidget: (value, meta) => value == meta.max
                   ? const SizedBox.shrink() // o topo fica sem número: é só folga
-                  : Text("${value.toInt()} €", style: const TextStyle(fontSize: 12, color: AppColors.textMuted)),
+                  : Text("${value.toInt()} €", style: axis),
             ),
           ),
           bottomTitles: AxisTitles(
@@ -218,7 +222,7 @@ class _SalesChartState extends State<SalesChart> {
                   padding: const EdgeInsets.only(top: 6),
                   child: Text(
                     shortDate(DateTime(start.year, start.month, start.day + value.toInt())),
-                    style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                    style: axis,
                   ),
                 );
               },
@@ -246,7 +250,8 @@ class _Totals extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final small = Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMuted);
+    final scheme = Theme.of(context).colorScheme;
+    final small = Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
     Widget value(String label, double amount, double before, Color color) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -262,9 +267,9 @@ class _Totals extends StatelessWidget {
       spacing: 32,
       runSpacing: 12,
       children: [
-        value("Vendas", current.sales, previous.sales, AppColors.goldText),
+        value("Vendas", current.sales, previous.sales, scheme.secondary),
         // o lucro só fica vermelho se for negativo
-        value("Lucro", current.profit, previous.profit, current.profit < 0 ? AppColors.danger : AppColors.ink),
+        value("Lucro", current.profit, previous.profit, current.profit < 0 ? scheme.error : scheme.onSurface),
       ],
     );
   }

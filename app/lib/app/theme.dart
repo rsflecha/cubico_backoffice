@@ -51,6 +51,36 @@ abstract final class AppColors {
   static const statusCancelled = Color(0xFF52525B);
 }
 
+/// As cores com significado que o `ColorScheme` do Material não tem (sucesso e aviso).
+/// Vivem no tema como extensão: os ecrãs leem-nas com `AppStatusColors.of(context)`,
+/// sem cores fixas no código (o resto vem de `Theme.of(context).colorScheme`).
+@immutable
+class AppStatusColors extends ThemeExtension<AppStatusColors> {
+  const AppStatusColors({required this.success, required this.warning});
+
+  final Color success; // subiu, pago, lucro
+  final Color warning; // por pagar, avisos
+
+  /// As da marca (as mesmas do `AppColors`).
+  static const brand = AppStatusColors(success: AppColors.success, warning: AppColors.warning);
+
+  /// As do tema; num ecrã sem o tema da app (alguns testes), as da marca.
+  static AppStatusColors of(BuildContext context) => Theme.of(context).extension<AppStatusColors>() ?? brand;
+
+  @override
+  AppStatusColors copyWith({Color? success, Color? warning}) =>
+      AppStatusColors(success: success ?? this.success, warning: warning ?? this.warning);
+
+  @override
+  AppStatusColors lerp(AppStatusColors? other, double t) {
+    if (other == null) return this;
+    return AppStatusColors(
+      success: Color.lerp(success, other.success, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
+    );
+  }
+}
+
 /// Cantos com nome. Nada de `BorderRadius.circular(<número>)` fora daqui.
 abstract final class AppRadius {
   static const double sm = 6; // caixinhas, legendas
@@ -117,6 +147,7 @@ ThemeData buildTheme() {
 
   final base = ThemeData(
     colorScheme: scheme,
+    extensions: const [AppStatusColors.brand],
     scaffoldBackgroundColor: AppColors.background,
     // as barras de cima no creme da página, sem a sombra cinzenta ao rolar
     appBarTheme: const AppBarTheme(
