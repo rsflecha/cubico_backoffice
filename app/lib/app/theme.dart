@@ -1,28 +1,46 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Cores da marca CubicoDesign3D.
+/// Cores da marca CubicoDesign3D — design system «Oficina da marca»
+/// (docs/superpowers/specs/2026-11-29-design-system-oficina-design.md).
+///
+/// A marca: logotipo a preto e branco, o dourado do filamento Bambu PLA Gold 10401 e o creme
+/// da loja Etsy. Todas as cores de texto têm contraste ≥ 4,5:1 com os fundos claros
+/// (prova: test/app/theme_contrast_test.dart).
 abstract final class AppColors {
-  static const black = Color(0xFF18181B);
-  static const background = Color(0xFFF4F3EF);
-  static const orange = Color(0xFFC2410C); // provisório até haver cor oficial
+  // Fundos
+  static const background = Color(0xFFFAF8F5); // creme da loja Etsy: o fundo das páginas
+  static const surface = Color(0xFFFFFFFF); // cartões, diálogos, campos
+  static const surfaceMuted = Color(0xFFF3EFE8); // zonas secundárias, cabeçalhos de tabela
+  static const border = Color(0xFFE7E2D9); // contorno dos cartões e divisórias
+  static const fieldBorder = Color(0xFF78716C); // contorno dos campos (≥ 3:1 com o branco)
 
-  // Cores com significado. Todas as de texto têm contraste ≥ 4,5:1 com o fundo
-  // e com os cartões (prova: test/app/theme_contrast_test.dart).
+  // Tinta e texto
+  static const ink = Color(0xFF1A1A1A); // texto principal e botão principal
+  static const onInk = Color(0xFFFAF8F5); // texto sobre a tinta
+  static const textMuted = Color(0xFF5F5B54); // texto secundário
+
+  // Dourado do filamento
+  // ATENÇÃO: o `gold` sobre fundo claro dá 1,7:1. É SÓ preenchimento (seleção, destaque,
+  // indicador), sempre com texto `ink` por cima e nunca como única pista de um estado.
+  static const gold = Color(0xFFE4BD68);
+  static const goldText = Color(0xFF8A6413); // o dourado legível: nº da encomenda, ligações, «Vendas»
+  static const goldSurface = Color(0xFFF8EFD9); // fundo suave de um item selecionado
+
+  // Cores com significado
   static const danger = Color(0xFFB91C1C); // atrasada, prejuízo, erro
-  static const success = Color(0xFF15803D); // pago, lucro no gráfico
+  static const success = Color(0xFF166534); // pago, lucro no gráfico
   static const successOnDark = Color(0xFF4ADE80); // o mesmo verde sobre fundo escuro
-  static const orangeOnDark = Color(0xFFFDBA74); // o laranja da marca sobre fundo escuro (caixa do gráfico)
-  static const warning = Color(0xFFB45309); // por pagar, avisos
+  static const warning = Color(0xFF92400E); // por pagar, avisos
   static const warningSurface = Color(0xFFFEF3C7); // fundo de um aviso
   static const warningBorder = Color(0xFFF59E0B);
-  static const textMuted = Color(0xFF62626B); // texto secundário (o 71717A dava 4,35:1, abaixo do mínimo)
-  static const border = Color(0xFFE4E4E7);
 
   // Barra lateral escura
+  static const sidebar = Color(0xFF111111);
+  static const sidebarSelected = Color(0xFF2A2722);
   static const sidebarText = Color(0xFFA1A1AA);
-  static const sidebarSelected = Color(0xFF27272A);
   static const sidebarLine = Color(0xFF3F3F46);
+  static const sidebarAccent = gold; // indicador do item ativo (10,6:1 no preto)
 
   // Estados das encomendas (texto da etiqueta; o fundo é a mesma cor a 12 %)
   static const statusPending = Color(0xFF92400E);
@@ -33,47 +51,165 @@ abstract final class AppColors {
   static const statusCancelled = Color(0xFF52525B);
 }
 
+/// Cantos com nome. Nada de `BorderRadius.circular(<número>)` fora daqui.
+abstract final class AppRadius {
+  static const double sm = 6; // caixinhas, legendas
+  static const double md = 8; // campos, botões
+  static const double lg = 12; // cartões
+  static const double xl = 16; // diálogos, folhas que sobem do fundo
+  static const double pill = 999; // etiquetas redondas
+
+  static final small = BorderRadius.circular(sm);
+  static final medium = BorderRadius.circular(md);
+  static final large = BorderRadius.circular(lg);
+  static final extraLarge = BorderRadius.circular(xl);
+  static final round = BorderRadius.circular(pill);
+}
+
+/// Espaçamentos com nome: escala de 4.
+abstract final class AppSpacing {
+  static const double xs = 4;
+  static const double sm = 8;
+  static const double md = 12;
+  static const double lg = 16; // dentro dos cartões
+  static const double xl = 24; // margem da página no ecrã grande
+  static const double xxl = 32;
+}
+
 /// Estilos de texto que não pertencem ao TextTheme.
 abstract final class AppTextStyles {
   /// Valores, nº de encomenda e SKU.
   static TextStyle get mono => GoogleFonts.jetBrainsMono();
-  static TextStyle get brand =>
-      GoogleFonts.poppins(fontWeight: FontWeight.w600);
+  static TextStyle get brand => GoogleFonts.poppins(fontWeight: FontWeight.w600);
+}
+
+/// O esquema de cores do Material 3, com as cores da marca nos papéis que os componentes usam.
+/// Público para os testes conferirem sem carregar as letras do Google Fonts.
+ColorScheme buildColorScheme() {
+  return ColorScheme.fromSeed(seedColor: AppColors.gold).copyWith(
+    primary: AppColors.ink, // botões principais, foco
+    onPrimary: AppColors.onInk,
+    primaryContainer: AppColors.goldSurface,
+    onPrimaryContainer: AppColors.ink,
+    secondary: AppColors.goldText,
+    onSecondary: AppColors.surface,
+    secondaryContainer: AppColors.gold, // seleção: SegmentedButton, NavigationBar, chips
+    onSecondaryContainer: AppColors.ink,
+    tertiary: AppColors.goldText,
+    surface: AppColors.surface,
+    onSurface: AppColors.ink,
+    onSurfaceVariant: AppColors.textMuted,
+    surfaceContainerLowest: AppColors.surface,
+    surfaceContainerLow: AppColors.surface, // cartões brancos
+    surfaceContainer: AppColors.surface,
+    surfaceContainerHigh: AppColors.surface, // diálogos e menus brancos
+    surfaceContainerHighest: AppColors.surfaceMuted,
+    outline: AppColors.fieldBorder,
+    outlineVariant: AppColors.border,
+    error: AppColors.danger,
+    onError: AppColors.surface,
+  );
 }
 
 ThemeData buildTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.orange,
-    dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-  );
+  final scheme = buildColorScheme();
+  final buttonShape = RoundedRectangleBorder(borderRadius: AppRadius.medium);
 
   final base = ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
-    inputDecorationTheme: const InputDecorationTheme(
+    // as barras de cima no creme da página, sem a sombra cinzenta ao rolar
+    appBarTheme: const AppBarTheme(
+      backgroundColor: AppColors.background,
+      foregroundColor: AppColors.ink,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+    ),
+    // cartões brancos com contorno, sem sombra
+    cardTheme: CardThemeData(
+      color: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppRadius.large,
+        side: const BorderSide(color: AppColors.border),
+      ),
+    ),
+    dividerTheme: const DividerThemeData(color: AppColors.border, space: 1),
+    dialogTheme: DialogThemeData(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.extraLarge),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: buttonShape)),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        shape: buttonShape,
+        foregroundColor: AppColors.ink,
+        side: const BorderSide(color: AppColors.ink),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(shape: buttonShape, foregroundColor: AppColors.ink),
+    ),
+    // seleção = dourado com texto escuro; o sinal que não é só cor é a letra mais forte
+    // (o ✓ falta nos seletores onde não cabe)
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        selectedBackgroundColor: AppColors.gold,
+        selectedForegroundColor: AppColors.ink,
+        shape: buttonShape,
+      ).copyWith(
+        textStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      selectedColor: AppColors.gold,
+      checkmarkColor: AppColors.ink,
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.medium),
+    ),
+    navigationBarTheme: const NavigationBarThemeData(
+      backgroundColor: AppColors.surface,
+      indicatorColor: AppColors.gold,
+      surfaceTintColor: Colors.transparent,
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: AppColors.ink,
+      foregroundColor: AppColors.onInk,
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.large),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
       // a etiqueta fica sempre por cima, esteja o campo vazio ou não
       floatingLabelBehavior: FloatingLabelBehavior.always,
-      // fundo branco: o campo destaca-se do cartão (antes era transparente
-      // sobre o rosado do cartão, e no telemóvel quase não se via)
+      // fundo branco: o campo destaca-se mesmo dentro de zonas creme
       filled: true,
-      fillColor: Colors.white,
-      // caixas com cantos arredondados, como nos desenhos
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
-      ),
-      // borda cinzenta-escura bem visível (contraste ≥ 3:1 com o branco)
+      fillColor: AppColors.surface,
+      border: OutlineInputBorder(borderRadius: AppRadius.medium),
+      // borda bem visível (contraste ≥ 3:1 com o branco)
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
-        borderSide: BorderSide(color: Color(0xFF78716C)),
+        borderRadius: AppRadius.medium,
+        borderSide: const BorderSide(color: AppColors.fieldBorder),
       ),
-      // no campo onde se está a escrever, a borda fica laranja e mais grossa
+      // no campo onde se está a escrever, a borda fica tinta e mais grossa
+      // (o dourado não chega a 3:1 com o branco)
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
-        borderSide: BorderSide(color: AppColors.orange, width: 2),
+        borderRadius: AppRadius.medium,
+        borderSide: const BorderSide(color: AppColors.ink, width: 2),
       ),
       // a etiqueta ("Preço pago", "Cor"…) a escuro e mais forte
-      labelStyle: TextStyle(color: AppColors.black, fontWeight: FontWeight.w600),
-      floatingLabelStyle: TextStyle(color: AppColors.black, fontWeight: FontWeight.w600),
+      labelStyle: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600),
+      floatingLabelStyle: const TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600),
       // as ajudas por baixo podem ocupar até 3 linhas, em vez de serem cortadas
       helperMaxLines: 3,
       errorMaxLines: 3,
@@ -82,13 +218,22 @@ ThemeData buildTheme() {
   );
 
   final manrope = GoogleFonts.manropeTextTheme(base.textTheme);
+  // Poppins 600 (a letra do logotipo) nos títulos; Manrope no resto
+  TextStyle? poppins(TextStyle? s) => GoogleFonts.poppins(textStyle: s, fontWeight: FontWeight.w600);
+
+  final textTheme = manrope.copyWith(
+    displayLarge: poppins(manrope.displayLarge),
+    displayMedium: poppins(manrope.displayMedium),
+    displaySmall: poppins(manrope.displaySmall),
+    headlineLarge: poppins(manrope.headlineLarge),
+    headlineMedium: poppins(manrope.headlineMedium),
+    headlineSmall: poppins(manrope.headlineSmall),
+    titleLarge: poppins(manrope.titleLarge),
+    titleMedium: poppins(manrope.titleMedium),
+  );
 
   return base.copyWith(
-    textTheme: manrope.copyWith(
-      displayLarge: GoogleFonts.poppins(textStyle: manrope.displayLarge),
-      displayMedium: GoogleFonts.poppins(textStyle: manrope.displayMedium),
-      displaySmall: GoogleFonts.poppins(textStyle: manrope.displaySmall),
-      headlineLarge: GoogleFonts.poppins(textStyle: manrope.headlineLarge),
-    ),
+    textTheme: textTheme,
+    appBarTheme: base.appBarTheme.copyWith(titleTextStyle: textTheme.titleLarge?.copyWith(color: AppColors.ink)),
   );
 }

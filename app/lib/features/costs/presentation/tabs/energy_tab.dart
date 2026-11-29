@@ -197,7 +197,7 @@ class _EnergyFormState extends ConsumerState<_EnergyForm> {
     final summary = _summary(electricity, wear + maintenance, total);
 
     return ListView(
-      padding: EdgeInsets.all(isPhone ? 12 : 24),
+      padding: EdgeInsets.all(isPhone ? AppSpacing.md : AppSpacing.xl),
       children: [
         if (isWide)
           Row(
@@ -221,7 +221,7 @@ class _EnergyFormState extends ConsumerState<_EnergyForm> {
   Widget _card({required String title, required List<Widget> children}) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -260,7 +260,7 @@ class _EnergyFormState extends ConsumerState<_EnergyForm> {
     final mono = AppTextStyles.mono.copyWith(color: Colors.white);
 
     Widget line(String label, double value) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
         children: [
           Expanded(child: Text(label, style: light)),
@@ -272,8 +272,8 @@ class _EnergyFormState extends ConsumerState<_EnergyForm> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppColors.black,
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.ink,
+        borderRadius: AppRadius.extraLarge,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -300,7 +300,7 @@ class _EnergyFormState extends ConsumerState<_EnergyForm> {
               Text(
                 euroPer(total, "h", decimals: 3),
                 style: mono.copyWith(
-                  color: AppColors.orange,
+                  color: AppColors.gold, // sobre o escuro o dourado lê-se (≥ 10:1)
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),

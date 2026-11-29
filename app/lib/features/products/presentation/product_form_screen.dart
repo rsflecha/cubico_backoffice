@@ -595,7 +595,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
         ),
         if (widget.productId == null)
           Padding(
-            padding: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.only(top: AppSpacing.sm),
             child: Text(
               "Grava o produto e a receita de uma vez. Variantes com nomes (ex.: Hamilton) "
               "juntam-se depois, ao editar.",
@@ -655,7 +655,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
                     Expanded(
                       flex: 2,
                       child: ListView(
-                        padding: const EdgeInsets.all(24),
+                        padding: const EdgeInsets.all(AppSpacing.xl),
                         children: formFields,
                       ),
                     ),
@@ -671,7 +671,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
               // telemóvel, ou colaborador: tudo numa coluna (o cartão antes do Guardar não cabia:
               // fica por baixo, e o Guardar lê-o na mesma)
               : ListView(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(AppSpacing.xl),
                   children: [
                     ...formFields,
                     if (costCard != null) ...[const SizedBox(height: 24), costCard],

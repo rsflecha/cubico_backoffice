@@ -1,3 +1,4 @@
+import 'package:cubico_backoffice/app/theme.dart';
 import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart';
 import 'package:cubico_backoffice/features/auth/presentation/passkey_widgets.dart';
 import 'package:cubico_backoffice/features/auth/presentation/change_password_dialog.dart';
@@ -23,7 +24,7 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text("Definições")),
       body: ListView(
-        padding: EdgeInsets.all(isPhone ? 12 : 24),
+        padding: EdgeInsets.all(isPhone ? AppSpacing.md : AppSpacing.xl),
         children: [
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
@@ -101,7 +102,7 @@ class SettingsScreen extends ConsumerWidget {
   /// Uma secção com título e um cartão com as linhas.
   Widget _section(BuildContext context, String title, List<Widget> children) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

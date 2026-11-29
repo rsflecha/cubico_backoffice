@@ -150,7 +150,7 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
         const Divider(height: 1),
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
             children: [
               for (final v in item.variants)
                 ListTile(
@@ -218,7 +218,7 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
             height: 52,
             child: ListView(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
               children: [
                 ChoiceChip(
                   label: const Text("Todas"),
@@ -241,12 +241,12 @@ class _ProductPickerDialogState extends State<ProductPickerDialog> {
           child: groups.isEmpty
               ? const Center(
                   child: Padding(
-                    padding: EdgeInsets.all(24),
+                    padding: EdgeInsets.all(AppSpacing.xl),
                     child: Text("Nenhum produto encontrado.", textAlign: TextAlign.center),
                   ),
                 )
               : ListView(
-                  padding: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.only(bottom: AppSpacing.lg),
                   children: [
                     for (final g in groups) ...[
                       Padding(

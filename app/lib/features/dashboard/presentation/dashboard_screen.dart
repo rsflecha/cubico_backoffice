@@ -77,7 +77,7 @@ class DashboardScreen extends ConsumerWidget {
           final isPhone = MediaQuery.sizeOf(context).width < 600;
 
           return ListView(
-            padding: EdgeInsets.all(isPhone ? 12 : 24),
+            padding: EdgeInsets.all(isPhone ? AppSpacing.md : AppSpacing.xl),
             children: [
               // LayoutBuilder: os cartões repartem a largura toda. Telemóvel: 2 por linha;
               // ecrã grande: linhas equilibradas (7 cartões = 4 + 3), sem um buraco à direita
@@ -158,7 +158,7 @@ class DashboardScreen extends ConsumerWidget {
                         ListTile(
                           leading: Text(
                             "#${o.orderNumber}",
-                            style: AppTextStyles.mono.copyWith(color: AppColors.orange, fontWeight: FontWeight.w700),
+                            style: AppTextStyles.mono.copyWith(color: AppColors.goldText, fontWeight: FontWeight.w700),
                           ),
                           title: Text(o.customerName),
                           subtitle: Text(

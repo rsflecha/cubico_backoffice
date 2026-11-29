@@ -4,9 +4,9 @@ import 'package:cubico_backoffice/app/theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Contraste das cores de texto do tema (WCAG AA: pelo menos 4,5:1).
-/// Não usa o buildTheme() (esse carrega as letras do Google Fonts): reconstrói
-/// o mesmo esquema de cores, que é de onde vem a cor dos cartões.
+/// Contraste das cores do tema «Oficina da marca» (WCAG AA):
+/// texto ≥ 4,5:1; contornos e indicadores que dão informação ≥ 3:1.
+/// Os fundos são as cores com nome do `AppColors` (o creme da página e o branco dos cartões).
 
 double _luminance(Color c) {
   double channel(double v) => v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4).toDouble();
@@ -19,25 +19,40 @@ double contrast(Color a, Color b) {
 }
 
 void main() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.orange,
-    dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-  );
-  final card = scheme.surfaceContainerLow; // a cor dos cartões no Material 3
+  const lightBackgrounds = {
+    "fundo (creme)": AppColors.background,
+    "cartões (branco)": AppColors.surface,
+    "zonas secundárias": AppColors.surfaceMuted,
+    "item selecionado": AppColors.goldSurface,
+  };
 
   const textColors = {
+    "ink": AppColors.ink,
+    "textMuted": AppColors.textMuted,
+    "goldText": AppColors.goldText,
     "danger": AppColors.danger,
     "success": AppColors.success,
     "warning": AppColors.warning,
-    "textMuted": AppColors.textMuted,
-    "orange": AppColors.orange,
   };
 
-  test("as cores de texto lêem-se no fundo e nos cartões", () {
+  test("as cores de texto lêem-se em todos os fundos claros", () {
     textColors.forEach((name, color) {
-      expect(contrast(color, AppColors.background), greaterThanOrEqualTo(4.5), reason: "$name no fundo");
-      expect(contrast(color, card), greaterThanOrEqualTo(4.5), reason: "$name nos cartões");
+      lightBackgrounds.forEach((bgName, bg) {
+        expect(contrast(color, bg), greaterThanOrEqualTo(4.5), reason: "$name em $bgName");
+      });
     });
+  });
+
+  test("o dourado da marca é só preenchimento: o texto por cima é ink", () {
+    expect(contrast(AppColors.ink, AppColors.gold), greaterThanOrEqualTo(4.5));
+    expect(contrast(AppColors.onInk, AppColors.ink), greaterThanOrEqualTo(4.5), reason: "botão principal");
+    // a razão de o dourado nunca ser texto nem contorno sobre fundo claro
+    expect(contrast(AppColors.gold, AppColors.background), lessThan(3));
+  });
+
+  test("os contornos dos campos e o foco vêem-se (≥ 3:1)", () {
+    expect(contrast(AppColors.fieldBorder, AppColors.surface), greaterThanOrEqualTo(3));
+    expect(contrast(AppColors.ink, AppColors.surface), greaterThanOrEqualTo(3));
   });
 
   test("as etiquetas de estado lêem-se sobre o próprio fundo (a mesma cor a 12 %)", () {
@@ -50,14 +65,19 @@ void main() {
       AppColors.statusCancelled,
     ];
     for (final color in status) {
-      final badge = Color.alphaBlend(color.withValues(alpha: 0.12), card);
-      expect(contrast(color, badge), greaterThanOrEqualTo(4.5), reason: color.toARGB32().toRadixString(16));
+      for (final bg in [AppColors.surface, AppColors.background]) {
+        final badge = Color.alphaBlend(color.withValues(alpha: 0.12), bg);
+        expect(contrast(color, badge), greaterThanOrEqualTo(4.5), reason: color.toARGB32().toRadixString(16));
+      }
     }
   });
 
-  test("o texto da barra lateral lê-se no fundo escuro", () {
-    expect(contrast(AppColors.sidebarText, AppColors.black), greaterThanOrEqualTo(4.5));
-    expect(contrast(AppColors.successOnDark, AppColors.black), greaterThanOrEqualTo(4.5));
-    expect(contrast(AppColors.orangeOnDark, AppColors.black), greaterThanOrEqualTo(4.5));
+  test("a barra lateral e a caixa escura do gráfico lêem-se no fundo escuro", () {
+    for (final dark in [AppColors.sidebar, AppColors.sidebarSelected, AppColors.ink]) {
+      expect(contrast(AppColors.sidebarText, dark), greaterThanOrEqualTo(4.5));
+      expect(contrast(AppColors.sidebarAccent, dark), greaterThanOrEqualTo(4.5));
+      expect(contrast(AppColors.successOnDark, dark), greaterThanOrEqualTo(4.5));
+      expect(contrast(AppColors.onInk, dark), greaterThanOrEqualTo(4.5));
+    }
   });
 }

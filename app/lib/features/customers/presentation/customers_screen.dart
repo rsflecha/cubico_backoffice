@@ -31,7 +31,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
         actions: [
           if (isAdmin)
             Padding(
-              padding: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.only(right: AppSpacing.md),
               child: FilledButton.icon(
                 onPressed: () => context.push("/customers/new"),
                 icon: const Icon(Icons.add),
@@ -58,7 +58,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
                     .toList();
 
           return ListView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(AppSpacing.xl),
             children: [
               TextField(
                 decoration: const InputDecoration(
@@ -69,7 +69,7 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
               ),
               const SizedBox(height: 16),
               if (visible.isEmpty)
-                const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text("Nenhum cliente encontrado."))
+                const Padding(padding: EdgeInsets.symmetric(vertical: AppSpacing.xl), child: Text("Nenhum cliente encontrado."))
               else
                 Card(child: Column(children: [for (final c in visible) _tile(c, orders)])),
             ],
@@ -88,10 +88,10 @@ class _CustomersScreenState extends ConsumerState<CustomersScreen> {
 
     return ListTile(
       leading: CircleAvatar(
-        backgroundColor: AppColors.orange.withValues(alpha: 0.12),
+        backgroundColor: AppColors.goldSurface,
         child: Text(
           c.name.isEmpty ? "?" : c.name[0],
-          style: TextStyle(color: AppColors.orange, fontWeight: FontWeight.w700),
+          style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700),
         ),
       ),
       title: Text(c.name, style: const TextStyle(fontWeight: FontWeight.w600)),

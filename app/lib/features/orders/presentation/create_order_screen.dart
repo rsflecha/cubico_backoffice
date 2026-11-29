@@ -94,7 +94,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
         children: [
           if (customers.isEmpty)
             const Padding(
-              padding: EdgeInsets.all(24),
+              padding: EdgeInsets.all(AppSpacing.xl),
               child: Text("Ainda não há clientes com ficha."),
             ),
           for (final c in customers)
@@ -598,7 +598,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
       appBar: AppBar(title: const Text("Criar encomenda")),
       bottomNavigationBar: isPhone ? _phoneBar(draft, problem, create) : null,
       body: ListView(
-        padding: EdgeInsets.all(isPhone ? 12 : 24),
+        padding: EdgeInsets.all(isPhone ? AppSpacing.md : AppSpacing.xl),
         children: [
           Text(
             "Para vendas feitas pessoalmente, pelo Instagram ou pelo Facebook. As da Etsy entram sozinhas.",
@@ -630,10 +630,10 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
   /// Uma secção numerada do formulário.
   Widget _section(String title, List<Widget> children) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
       child: Card(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -724,11 +724,11 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
     final linePrice = parseDecimal(line.price.text);
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         border: Border.all(color: AppColors.border),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.large,
       ),
       child: LayoutBuilder(builder: (context, constraints) {
         // abaixo de 420 px, os dois campos (80 + 120) e o botão comiam o espaço todo
@@ -849,7 +849,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
             children: [
               if (_submitted && problem != null)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                   child: Text(problem, style: const TextStyle(color: AppColors.danger)),
                 ),
               Row(
@@ -893,7 +893,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
     final margin = draft.total > 0 ? draft.profit / draft.total * 100 : 0;
 
     Widget line(String label, String value, {bool bold = false, Color? color}) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
         children: [
           Expanded(
@@ -909,7 +909,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

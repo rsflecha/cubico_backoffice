@@ -187,13 +187,14 @@ class AppShell extends ConsumerWidget {
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: IntrinsicHeight(
                   child: NavigationRail(
-                    backgroundColor: AppColors.black,
-                    indicatorColor: AppColors.sidebarLine,
+                    backgroundColor: AppColors.sidebar,
+                    indicatorColor: AppColors.sidebarSelected,
                     labelType: NavigationRailLabelType.all,
-                    selectedIconTheme: const IconThemeData(color: Colors.white),
+                    selectedIconTheme: const IconThemeData(color: AppColors.sidebarAccent),
                     unselectedIconTheme: const IconThemeData(color: muted),
                     selectedLabelTextStyle: const TextStyle(
                       color: Colors.white,
+                      fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),
                     unselectedLabelTextStyle: const TextStyle(
@@ -204,7 +205,7 @@ class AppShell extends ConsumerWidget {
                     onDestinationSelected: (index) =>
                         navigationShell.goBranch(sections[index].branch),
                     leading: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                       child: Image.asset(
                         "assets/brand/icon-branco.png",
                         height: 32,
@@ -214,7 +215,7 @@ class AppShell extends ConsumerWidget {
                       child: Align(
                         alignment: Alignment.bottomCenter,
                         child: Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.only(bottom: AppSpacing.md),
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -266,21 +267,21 @@ class AppShell extends ConsumerWidget {
           // Material e não Container: o realce do rato e do toque (o "ink") desenha-se no
           // Material mais próximo; com um Container de cor por cima ficava escondido
           Material(
-            color: AppColors.black,
+            color: AppColors.sidebar,
             child: SizedBox(
             width: 240,
             child: ListTileTheme(
               data: ListTileThemeData(
                 textColor: AppColors.sidebarText,
                 iconColor: AppColors.sidebarText,
-                selectedColor: Colors.white,
+                selectedColor: AppColors.sidebarAccent, // o item ativo a dourado, com o fundo mais claro por trás
                 selectedTileColor: AppColors.sidebarSelected,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: AppRadius.medium,
                 ),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(AppSpacing.md),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

@@ -186,7 +186,7 @@ class OrderDetailScreen extends ConsumerWidget {
         actions: [
           if (order.nextStatus != null && !isPhone)
             Padding(
-              padding: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.only(right: AppSpacing.md),
               child: FilledButton(
                 onPressed: advance,
                 child: Text(order.nextStatus!.actionLabel),
@@ -228,7 +228,7 @@ class OrderDetailScreen extends ConsumerWidget {
                       Expanded(
                         flex: 3,
                         child: ListView(
-                          padding: const EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(AppSpacing.xl),
                           children: [
                             subtitle,
                             const SizedBox(height: 16),
@@ -271,7 +271,7 @@ class OrderDetailScreen extends ConsumerWidget {
   ) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -317,7 +317,7 @@ class OrderDetailScreen extends ConsumerWidget {
                             if (line.customization != null)
                               Text(
                                 "Personalização: «${line.customization}»",
-                                style: TextStyle(color: AppColors.orange),
+                                style: TextStyle(color: AppColors.goldText),
                               ),
                           ],
                         ),
@@ -394,7 +394,7 @@ class OrderDetailScreen extends ConsumerWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         // LayoutBuilder diz quanto espaço o cartão tem (não o ecrã todo).
         // Abaixo de 520 px, lado a lado não cabe ("Lucro" ficava na vertical):
         // Recebido fica em cima e Custos em baixo.
@@ -443,7 +443,7 @@ class OrderDetailScreen extends ConsumerWidget {
   /// Uma linha de informação: nome à esquerda, valor à direita.
   Widget _infoRow(String label, Widget value) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
         children: [
           Expanded(child: Text(label)),
@@ -465,7 +465,7 @@ class OrderDetailScreen extends ConsumerWidget {
   Widget _customerCard(BuildContext context, Order order) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -474,11 +474,11 @@ class OrderDetailScreen extends ConsumerWidget {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: AppColors.orange.withValues(alpha: 0.12),
+                  backgroundColor: AppColors.goldSurface,
                   child: Text(
                     _initials(order.customerName),
                     style: TextStyle(
-                      color: AppColors.orange,
+                      color: AppColors.ink,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -510,7 +510,7 @@ class OrderDetailScreen extends ConsumerWidget {
     final deadline = order.shipByDate;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -548,7 +548,7 @@ class OrderDetailScreen extends ConsumerWidget {
   Widget _paymentCard(BuildContext context, Order order, {required VoidCallback onMarkPaid}) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -593,7 +593,7 @@ class OrderDetailScreen extends ConsumerWidget {
     if (order.status == OrderStatus.cancelled) {
       return Card(
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Text(
             "Esta encomenda foi cancelada.",
             style: TextStyle(
@@ -609,7 +609,7 @@ class OrderDetailScreen extends ConsumerWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         // com pouco espaço, os 5 nomes não cabem: mostram-se só as bolinhas
         // e o nome do passo atual por baixo
         child: LayoutBuilder(
@@ -623,8 +623,8 @@ class OrderDetailScreen extends ConsumerWidget {
                   CircleAvatar(
                     radius: 13,
                     backgroundColor: i <= current
-                        ? AppColors.orange
-                        : Colors.grey.withValues(alpha: 0.2),
+                        ? AppColors.ink
+                        : AppColors.surfaceMuted,
                     child: i < current
                         ? const Icon(Icons.check, size: 14, color: Colors.white)
                         : Text(
@@ -632,8 +632,8 @@ class OrderDetailScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 12,
                               color: i <= current
-                                  ? Colors.white
-                                  : Colors.black54,
+                                  ? AppColors.onInk
+                                  : AppColors.textMuted,
                             ),
                           ),
                   ),
@@ -687,7 +687,7 @@ class _HistoryCard extends ConsumerWidget {
     final events = ref.watch(orderEventsProvider(orderId));
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

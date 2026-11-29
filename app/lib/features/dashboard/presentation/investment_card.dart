@@ -19,7 +19,7 @@ class InvestmentCard extends ConsumerWidget {
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         // um erro nunca vira 0 €: mostra-se "—" e deixa-se tentar outra vez
         child: summary.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -96,7 +96,7 @@ class _Content extends StatelessWidget {
         ),
         if (s.fixedCostsUnconfirmed > 0)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
             child: Text(
               "${s.fixedCostsUnconfirmed} ${s.fixedCostsUnconfirmed == 1 ? "custo fixo" : "custos fixos"} "
               "por confirmar — o lucro pode estar alto",
@@ -134,7 +134,7 @@ class _Line extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

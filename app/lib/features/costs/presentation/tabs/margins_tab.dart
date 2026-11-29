@@ -92,7 +92,7 @@ class _MarginsFormState extends ConsumerState<_MarginsForm> {
     }
 
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(AppSpacing.xl),
       children: [
         ConstrainedBox(
           // num ecrã largo, o formulário não estica até às bordas
@@ -159,7 +159,7 @@ class _MarginsFormState extends ConsumerState<_MarginsForm> {
   Widget _card({required String title, required List<Widget> children}) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

@@ -246,7 +246,7 @@ class CostCardState extends ConsumerState<CostCard> {
         for (final line in _recipe)
           Padding(
             key: ObjectKey(line),
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -392,7 +392,7 @@ class CostCardState extends ConsumerState<CostCard> {
     // 3. mostrar
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -675,10 +675,10 @@ class CostCardState extends ConsumerState<CostCard> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10), // a mesma cor, muito clara, no fundo
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.large,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -698,7 +698,7 @@ class CostCardState extends ConsumerState<CostCard> {
             color: color,
             backgroundColor: color.withValues(alpha: 0.15),
             minHeight: 6,
-            borderRadius: BorderRadius.circular(3),
+            borderRadius: AppRadius.small,
           ),
           const SizedBox(height: 8),
           Text(message, style: TextStyle(color: color)),

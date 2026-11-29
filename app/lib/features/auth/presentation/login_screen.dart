@@ -129,7 +129,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         constraints: const BoxConstraints(maxWidth: 380),
         child: ListView(
           shrinkWrap: true,
-          padding: const EdgeInsets.all(32),
+          padding: const EdgeInsets.all(AppSpacing.xxl),
           children: [
             // sem o painel preto (ecrãs estreitos), a marca aparece aqui, em versão escura
             if (!isWide) ...[
@@ -148,10 +148,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             const SizedBox(height: 24),
             if (message != null) ...[
               Container(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
                   color: AppColors.warningSurface, // âmbar claro: um aviso, não um erro
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: AppRadius.medium,
                   border: Border.all(color: AppColors.warningBorder),
                 ),
                 child: Row(
@@ -217,7 +217,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             const Row(
               children: [
                 Expanded(child: Divider()),
-                Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text("ou")),
+                Padding(padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm), child: Text("ou")),
                 Expanded(child: Divider()),
               ],
             ),
@@ -236,7 +236,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     // a metade escura com a marca (só em ecrãs largos)
     final brand = Container(
-      color: AppColors.black,
+      color: AppColors.sidebar,
       padding: const EdgeInsets.all(48),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

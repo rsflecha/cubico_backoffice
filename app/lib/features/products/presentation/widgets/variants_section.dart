@@ -127,7 +127,7 @@ class VariantsSection extends ConsumerWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -178,7 +178,7 @@ class VariantsSection extends ConsumerWidget {
                             for (final v in list) ...[
                               const Divider(height: 1),
                               ListTile(
-                                contentPadding: const EdgeInsets.only(left: 4),
+                                contentPadding: const EdgeInsets.only(left: AppSpacing.xs),
                                 selected: v.id == selectedVariantId,
                                 onTap: () => _select(v),
                                 title: Text(v.label),

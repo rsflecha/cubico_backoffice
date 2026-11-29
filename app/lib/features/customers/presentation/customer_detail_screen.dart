@@ -71,7 +71,7 @@ class CustomerDetailScreen extends ConsumerWidget {
         children: [
           Expanded(
             flex: 3,
-            child: ListView(padding: const EdgeInsets.all(24), children: left),
+            child: ListView(padding: const EdgeInsets.all(AppSpacing.xl), children: left),
           ),
           Expanded(
             flex: 2,
@@ -93,7 +93,7 @@ class CustomerDetailScreen extends ConsumerWidget {
   Widget _card(BuildContext context, String title, List<Widget> children) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -130,7 +130,7 @@ class CustomerDetailScreen extends ConsumerWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -157,7 +157,7 @@ class CustomerDetailScreen extends ConsumerWidget {
             leading: Text(
               "#${o.orderNumber}",
               style: AppTextStyles.mono.copyWith(
-                color: AppColors.orange,
+                color: AppColors.goldText,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -172,7 +172,7 @@ class CustomerDetailScreen extends ConsumerWidget {
   /// Os contactos: só os que existem.
   Widget _contacts(BuildContext context, Customer c) {
     Widget line(IconData icon, String text) => Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
       child: Row(
         children: [
           Icon(icon, size: 18, color: AppColors.textMuted),
@@ -199,7 +199,7 @@ class CustomerDetailScreen extends ConsumerWidget {
       else
         for (final a in c.addresses)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

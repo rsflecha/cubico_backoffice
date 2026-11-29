@@ -151,7 +151,7 @@ class ProductsScreen extends ConsumerWidget {
         actions: [
           if (canSeeCosts)
             Padding(
-              padding: const EdgeInsets.only(right: 12),
+              padding: const EdgeInsets.only(right: AppSpacing.md),
               child: FilledButton.icon(
                 onPressed: () => context.push("/products/new"),
                 icon: const Icon(Icons.add),
@@ -219,7 +219,7 @@ class ProductsScreen extends ConsumerWidget {
             // descem para a seguinte (antes deslizavam para o lado e os últimos ficavam
             // escondidos fora do ecrã, sem se perceber que existiam)
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.md),
               child: Wrap(
                 spacing: 8, // espaço entre botões na mesma linha
                 runSpacing: 8, // espaço entre linhas

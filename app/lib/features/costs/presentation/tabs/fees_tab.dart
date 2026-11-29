@@ -32,7 +32,7 @@ class _FeesTabState extends ConsumerState<FeesTab> {
         children: [
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -88,7 +88,7 @@ class _FeesTabState extends ConsumerState<FeesTab> {
                 for (final c in list) ...[
                   const Divider(height: 1),
                   ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
                     selected: _editing?.id == c.id,
                     onTap: () => setState(() => _editing = c),
                     title: Text(
@@ -281,10 +281,11 @@ class _FeesFormState extends ConsumerState<_FeesForm> {
     );
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.orange),
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.goldSurface,
+        border: Border.all(color: AppColors.gold),
+        borderRadius: AppRadius.large,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -399,10 +400,10 @@ class _FeesFormState extends ConsumerState<_FeesForm> {
                   ],
                   const SizedBox(height: 16),
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
                       color: AppColors.background,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: AppRadius.medium,
                     ),
                     // no telemóvel, os botões passam para uma linha própria
                     child: narrow

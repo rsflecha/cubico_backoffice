@@ -149,7 +149,7 @@ class UsersSection extends ConsumerWidget {
 
     return users.when(
       loading: () => const Padding(
-        padding: EdgeInsets.all(16),
+        padding: EdgeInsets.all(AppSpacing.lg),
         child: Center(child: CircularProgressIndicator()),
       ),
       error: (error, stack) => Text("Erro: $error"),

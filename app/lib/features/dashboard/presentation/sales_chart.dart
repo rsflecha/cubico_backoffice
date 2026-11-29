@@ -80,7 +80,7 @@ class _SalesChartState extends State<SalesChart> {
         const SizedBox(height: 8),
         const Row(
           children: [
-            _Legend(color: AppColors.orange, label: "Vendas"),
+            _Legend(color: AppColors.goldText, label: "Vendas"),
             SizedBox(width: 16),
             _Legend(color: AppColors.success, label: "Lucro"),
           ],
@@ -99,7 +99,7 @@ class _SalesChartState extends State<SalesChart> {
       for (var i = 0; i < days.length; i++) FlSpot(i.toDouble(), _grown ? value(days[i]) : 0),
     ];
 
-    LineChartBarData line(List<FlSpot> points, Color color, double areaAlpha) => LineChartBarData(
+    LineChartBarData line(List<FlSpot> points, Color color, double areaAlpha, {Color? area}) => LineChartBarData(
       spots: points,
       color: color,
       barWidth: 3,
@@ -119,8 +119,8 @@ class _SalesChartState extends State<SalesChart> {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            color.withValues(alpha: areaAlpha),
-            color.withValues(alpha: 0),
+            (area ?? color).withValues(alpha: areaAlpha),
+            (area ?? color).withValues(alpha: 0),
           ],
         ),
       ),
@@ -144,7 +144,7 @@ class _SalesChartState extends State<SalesChart> {
         minY: 0,
         maxY: maxY,
         lineBarsData: [
-          line(spots((d) => d.sales), AppColors.orange, 0.28),
+          line(spots((d) => d.sales), AppColors.goldText, 0.45, area: AppColors.gold), // linha legível, área no dourado da marca
           line(spots((d) => d.profit), AppColors.success, 0.16),
         ],
         borderData: FlBorderData(show: false),
@@ -162,7 +162,7 @@ class _SalesChartState extends State<SalesChart> {
                 FlDotData(
                   getDotPainter: (spot, percent, b, index) => FlDotCirclePainter(
                     radius: 6,
-                    color: bar.color ?? AppColors.orange,
+                    color: bar.color ?? AppColors.goldText,
                     strokeWidth: 2.5,
                     strokeColor: Colors.white,
                   ),
@@ -170,9 +170,9 @@ class _SalesChartState extends State<SalesChart> {
               ),
           ],
           touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => AppColors.black,
-            tooltipBorderRadius: BorderRadius.circular(10),
-            tooltipPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            getTooltipColor: (_) => AppColors.ink,
+            tooltipBorderRadius: AppRadius.large,
+            tooltipPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
             fitInsideHorizontally: true,
             fitInsideVertically: true,
             getTooltipItems: (touched) => [
@@ -185,7 +185,7 @@ class _SalesChartState extends State<SalesChart> {
                     TextSpan(
                       text: "${s.barIndex == 0 ? "Vendas" : "Lucro"}: ${euro(s.y)}",
                       style: TextStyle(
-                        color: s.barIndex == 0 ? AppColors.orangeOnDark : AppColors.successOnDark,
+                        color: s.barIndex == 0 ? AppColors.gold : AppColors.successOnDark,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -262,9 +262,9 @@ class _Totals extends StatelessWidget {
       spacing: 32,
       runSpacing: 12,
       children: [
-        value("Vendas", current.sales, previous.sales, AppColors.orange),
+        value("Vendas", current.sales, previous.sales, AppColors.goldText),
         // o lucro só fica vermelho se for negativo
-        value("Lucro", current.profit, previous.profit, current.profit < 0 ? AppColors.danger : AppColors.black),
+        value("Lucro", current.profit, previous.profit, current.profit < 0 ? AppColors.danger : AppColors.ink),
       ],
     );
   }
@@ -285,7 +285,7 @@ class _Legend extends StatelessWidget {
         Container(
           width: 12,
           height: 12,
-          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+          decoration: BoxDecoration(color: color, borderRadius: AppRadius.small),
         ),
         const SizedBox(width: 6),
         Text(label),

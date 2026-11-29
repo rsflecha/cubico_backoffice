@@ -45,7 +45,7 @@ class OrdersScreen extends ConsumerWidget {
         title: const Text("Encomendas"),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: const EdgeInsets.only(right: AppSpacing.md),
             child: isPhone
                 ? IconButton.filled(
                     tooltip: "Criar encomenda",
@@ -192,7 +192,7 @@ class OrdersScreen extends ConsumerWidget {
                           ? const Center(child: Text("Nenhuma encomenda corresponde aos filtros."))
                           : isPhone
                           ? ListView.separated(
-                              padding: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.all(AppSpacing.lg),
                               itemCount: visible.length,
                               separatorBuilder: (_, _) => const SizedBox(height: 8),
                               itemBuilder: (context, i) => _OrderCard(
@@ -204,7 +204,7 @@ class OrdersScreen extends ConsumerWidget {
                             )
                           : LayoutBuilder(
                               builder: (context, constraints) => SingleChildScrollView(
-                                padding: const EdgeInsets.all(16),
+                                padding: const EdgeInsets.all(AppSpacing.lg),
                                 child: SingleChildScrollView(
                                   scrollDirection: Axis.horizontal,
                                   child: ConstrainedBox(
@@ -238,7 +238,7 @@ class OrdersScreen extends ConsumerWidget {
                                                 Text(
                                                   "#${o.orderNumber}",
                                                   style: AppTextStyles.mono.copyWith(
-                                                    color: AppColors.orange,
+                                                    color: AppColors.goldText,
                                                     fontWeight: FontWeight.w600,
                                                   ),
                                                 ),
@@ -331,7 +331,7 @@ class _OrderCard extends StatelessWidget {
       child: InkWell(
         onTap: () => context.push("/orders/${o.id}"),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(AppSpacing.md),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -339,7 +339,7 @@ class _OrderCard extends StatelessWidget {
                 children: [
                   Text(
                     "#${o.orderNumber}",
-                    style: AppTextStyles.mono.copyWith(color: AppColors.orange, fontWeight: FontWeight.w600),
+                    style: AppTextStyles.mono.copyWith(color: AppColors.goldText, fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -409,7 +409,7 @@ class _StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: status.color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(color: status.color.withValues(alpha: 0.12), borderRadius: AppRadius.round),
       child: Text(
         status.label,
         style: TextStyle(color: status.color, fontSize: 12, fontWeight: FontWeight.w600),

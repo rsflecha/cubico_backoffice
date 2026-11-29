@@ -1,3 +1,4 @@
+import 'package:cubico_backoffice/app/theme.dart';
 import 'package:cubico_backoffice/core/api/api_exception.dart';
 import 'package:cubico_backoffice/features/etsy/domain/etsy_sync.dart';
 import 'package:cubico_backoffice/features/etsy/presentation/etsy_providers.dart';
@@ -71,7 +72,7 @@ class _EtsySyncBarState extends ConsumerState<EtsySyncBar> {
                 const SizedBox(height: 12),
                 for (final line in (run.notes ?? "").split("\n").where((l) => l.trim().isNotEmpty))
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
                     child: Text("• $line"),
                   ),
               ],

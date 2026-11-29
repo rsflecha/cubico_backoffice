@@ -56,7 +56,7 @@ class _FilamentsTabState extends ConsumerState<FilamentsTab> {
         children: [
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -95,7 +95,7 @@ class _FilamentsTabState extends ConsumerState<FilamentsTab> {
                   const SizedBox(height: 8),
                   if (list.isEmpty)
                     const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 16),
+                      padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
                       child: Text("Ainda não há filamentos."),
                     )
                   else
@@ -238,7 +238,7 @@ class _FilamentsTabState extends ConsumerState<FilamentsTab> {
         for (final f in list) ...[
           const Divider(height: 1),
           ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
             selected:
                 _editing?.id == f.id, // o que está a ser editado fica destacado
             onTap: () => _openEdit(f),
@@ -454,10 +454,11 @@ class _FilamentFormState extends ConsumerState<_FilamentForm> {
         : 0.0;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.orange),
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.goldSurface,
+        border: Border.all(color: AppColors.gold),
+        borderRadius: AppRadius.large,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -633,10 +634,10 @@ class _FilamentFormState extends ConsumerState<_FilamentForm> {
     );
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadius.medium,
       ),
       child: narrow
           ? Column(
@@ -670,7 +671,7 @@ class _FilamentFormState extends ConsumerState<_FilamentForm> {
         helperText: hint,
         prefixIcon: prefix == null
             ? null
-            : Padding(padding: const EdgeInsets.all(12), child: prefix),
+            : Padding(padding: const EdgeInsets.all(AppSpacing.md), child: prefix),
       ),
       onChanged: (_) => setState(() {}),
     );
@@ -742,7 +743,7 @@ class _DiscountBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
         color: green.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: AppRadius.small,
       ),
       child: Text(
         saved

@@ -62,7 +62,7 @@ class FixedCostsCard extends ConsumerWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: costs.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, stack) => Text("Erro: $error"),
@@ -84,10 +84,10 @@ class FixedCostsCard extends ConsumerWidget {
                 // enquanto houver custos com as datas por confirmar, o retorno do Dashboard fica errado
                 if (list.any((c) => !c.datesConfirmed)) ...[
                   Container(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.all(AppSpacing.md),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.errorContainer,
-                      borderRadius: BorderRadius.circular(8),
+                      borderRadius: AppRadius.medium,
                     ),
                     child: Text(
                       "Confirma o mês de início de cada custo fixo "

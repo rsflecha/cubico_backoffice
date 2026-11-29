@@ -36,7 +36,7 @@ class PurchasesTab extends ConsumerWidget {
         children: [
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -62,7 +62,7 @@ class PurchasesTab extends ConsumerWidget {
                   const SizedBox(height: 8),
                   if (list.isEmpty)
                     const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 16),
+                      padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
                       child: Text("Ainda não há compras. Lança também as antigas, com a data verdadeira."),
                     )
                   else
@@ -82,7 +82,7 @@ class PurchasesTab extends ConsumerWidget {
   Widget _row(BuildContext context, SupplierPurchase p) {
     final n = p.lines.length;
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+      contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
       onTap: () => showPurchaseFormDialog(context, purchase: p),
       title: Text(p.supplier),
       subtitle: Text("${purchaseDateText(p.purchaseDate)} · $n ${n == 1 ? "linha" : "linhas"}"),

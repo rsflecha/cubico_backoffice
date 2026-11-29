@@ -48,7 +48,7 @@ class _ComponentsTabState extends ConsumerState<ComponentsTab> {
         children: [
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -83,7 +83,7 @@ class _ComponentsTabState extends ConsumerState<ComponentsTab> {
                   const SizedBox(height: 8),
                   if (list.isEmpty)
                     const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 16),
+                      padding: EdgeInsets.symmetric(vertical: AppSpacing.lg),
                       child: Text("Ainda não há componentes."),
                     )
                   else
@@ -164,7 +164,7 @@ class _ComponentsTabState extends ConsumerState<ComponentsTab> {
         for (final c in list) ...[
           const Divider(height: 1),
           ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
             selected:
                 _editing?.id == c.id, // o que está a ser editado fica destacado
             onTap: () => _openEdit(c),
@@ -287,10 +287,11 @@ class _ComponentFormState extends ConsumerState<_ComponentForm> {
         : 0.0;
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.orange),
-        borderRadius: BorderRadius.circular(12),
+        color: AppColors.goldSurface,
+        border: Border.all(color: AppColors.gold),
+        borderRadius: AppRadius.large,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -457,10 +458,10 @@ class _ComponentFormState extends ConsumerState<_ComponentForm> {
     );
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.background,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: AppRadius.medium,
       ),
       child: narrow
           ? Column(

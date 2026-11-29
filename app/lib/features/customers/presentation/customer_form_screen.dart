@@ -1,3 +1,4 @@
+import 'package:cubico_backoffice/app/theme.dart';
 import 'package:cubico_backoffice/features/customers/domain/contact_rules.dart';
 import 'package:cubico_backoffice/features/customers/domain/customer.dart';
 import 'package:cubico_backoffice/features/customers/domain/postal_code.dart';
@@ -193,7 +194,7 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
           void Function(String)? onChanged,
         }) {
       return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.only(bottom: AppSpacing.md),
         child: TextFormField(
           controller: c,
           keyboardType: keyboard,
@@ -213,7 +214,7 @@ class _CustomerFormScreenState extends ConsumerState<CustomerFormScreen> {
         autovalidateMode:
         _submitted ? AutovalidateMode.onUserInteraction : AutovalidateMode.disabled,
         child: ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.xl),
           children: [
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),

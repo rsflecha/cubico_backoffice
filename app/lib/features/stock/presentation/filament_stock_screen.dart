@@ -40,7 +40,7 @@ class FilamentStockScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, stack) => Center(child: Text("Erro: $error")),
         data: (list) => ListView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.xl),
           children: [
             Row(
               children: [
@@ -59,7 +59,7 @@ class FilamentStockScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
             if (list.isEmpty)
-              const Padding(padding: EdgeInsets.symmetric(vertical: 24), child: Text("Ainda não há movimentos."))
+              const Padding(padding: EdgeInsets.symmetric(vertical: AppSpacing.xl), child: Text("Ainda não há movimentos."))
             else
               Card(
                 child: Column(children: [for (final m in list) _tile(m, canSeeCosts)]),

@@ -1,3 +1,4 @@
+import 'package:cubico_backoffice/app/theme.dart';
 import 'package:cubico_backoffice/core/api/api_exception.dart';
 import 'package:cubico_backoffice/core/formatting.dart';
 import 'package:cubico_backoffice/features/costs/domain/filament.dart';
@@ -177,7 +178,7 @@ class _AdjustmentDialogState extends ConsumerState<AdjustmentDialog> {
                 ),
               ] else
                 const Padding(
-                  padding: EdgeInsets.only(top: 12),
+                  padding: EdgeInsets.only(top: AppSpacing.md),
                   child: Text(
                     "Para pesar rolos abertos falta o peso do carretel vazio deste filamento: "
                     "preenche-o em Custos e preços. Por agora só se acertam rolos fechados.",
@@ -193,7 +194,7 @@ class _AdjustmentDialogState extends ConsumerState<AdjustmentDialog> {
               if (problem != null) Text(problem, style: TextStyle(color: error)),
               if (_saveError != null)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.only(top: AppSpacing.sm),
                   child: Text(_saveError!, style: TextStyle(color: error)),
                 ),
             ],

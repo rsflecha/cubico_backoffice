@@ -113,7 +113,7 @@ class ProductionScreen extends ConsumerWidget {
           final Widget board;
           if (isWide) {
             board = SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(AppSpacing.xl),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -128,7 +128,7 @@ class ProductionScreen extends ConsumerWidget {
             // no iPad ao alto cabiam 2 colunas e meia de 280 px: a 3.ª ficava cortada e
             // nada dizia que dava para deslizar. Em grelha 2×2 vê-se tudo sem deslizar.
             board = SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 children: [
                   for (var i = 0; i < columns.length; i += 2) ...[
@@ -149,7 +149,7 @@ class ProductionScreen extends ConsumerWidget {
             // telemóvel: antes as colunas deslizavam para o lado e as outras ficavam escondidas.
             // Agora vai tudo para baixo, com a largura toda, e o cartão da impressora desliza junto.
             return ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
                 banner,
                 for (final column in columns) ...[const SizedBox(height: 12), column],
@@ -184,14 +184,14 @@ class ProductionScreen extends ConsumerWidget {
       onAcceptWithDetails: (details) => _moveTo(ref, details.data, status),
       builder: (context, candidates, rejected) => AnimatedContainer(
         duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpacing.md),
         decoration: BoxDecoration(
           // enquanto um cartão está por cima, a coluna acende
           color: candidates.isNotEmpty
-              ? AppColors.orange.withValues(alpha: 0.10)
+              ? AppColors.goldSurface
               : Colors.black.withValues(alpha: 0.04),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: candidates.isNotEmpty ? AppColors.orange : Colors.transparent, width: 2),
+          borderRadius: AppRadius.large,
+          border: Border.all(color: candidates.isNotEmpty ? AppColors.goldText : Colors.transparent, width: 2),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -208,13 +208,13 @@ class ProductionScreen extends ConsumerWidget {
             const SizedBox(height: 8),
             if (jobs.isEmpty)
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
                 child: Text("Vazio", style: TextStyle(color: AppColors.textMuted)),
               ),
             for (final job in jobs) _card(context, ref, job, variants),
             if (hidden > 0)
               Padding(
-                padding: const EdgeInsets.only(top: 4),
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
                 child: Text(
                   "+$hidden concluída${hidden == 1 ? "" : "s"} há mais de 1 dia",
                   style: const TextStyle(color: AppColors.textMuted),
@@ -248,13 +248,13 @@ class ProductionScreen extends ConsumerWidget {
               .join(" · ");
 
     final card = Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: isPrinting ? BorderSide(color: AppColors.orange, width: 2) : BorderSide.none,
+        borderRadius: AppRadius.large,
+        side: isPrinting ? BorderSide(color: AppColors.goldText, width: 2) : BorderSide.none,
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -276,7 +276,7 @@ class ProductionScreen extends ConsumerWidget {
                     child: Text(
                       "#${job.orderNumber}",
                       style: AppTextStyles.mono.copyWith(
-                        color: AppColors.orange,
+                        color: AppColors.goldText,
                         fontWeight: FontWeight.w700,
                         decoration: TextDecoration.underline,
                       ),
@@ -302,7 +302,7 @@ class ProductionScreen extends ConsumerWidget {
     // o que fica "colado ao rato" enquanto se arrasta: o cartão, um pouco levantado
     final feedback = SizedBox(
       width: 260,
-      child: Material(elevation: 8, borderRadius: BorderRadius.circular(10), child: card),
+      child: Material(elevation: 8, borderRadius: AppRadius.large, child: card),
     );
     // o que fica no sítio de onde saiu: o cartão, esbatido
     final ghost = Opacity(opacity: 0.3, child: card);
@@ -350,7 +350,7 @@ class _PrintingBannerState extends State<_PrintingBanner> {
 
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: AppColors.black, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(color: AppColors.ink, borderRadius: AppRadius.extraLarge),
       child: job == null
           ? const Text("Bambu Lab A1 · livre. Arrasta uma tarefa para «A imprimir».", style: muted)
           // LayoutBuilder: diz quanto espaço o cartão tem de facto (não o ecrã inteiro)
@@ -392,9 +392,9 @@ class _PrintingBannerState extends State<_PrintingBanner> {
                     LinearProgressIndicator(
                       value: progress,
                       minHeight: 8,
-                      color: AppColors.orange,
+                      color: AppColors.gold, // no cartão escuro
                       backgroundColor: Colors.white24,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: AppRadius.small,
                     ),
                   ],
                 );

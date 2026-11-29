@@ -1,3 +1,4 @@
+import 'package:cubico_backoffice/app/theme.dart';
 import 'package:cubico_backoffice/core/api/api_exception.dart';
 import 'package:cubico_backoffice/features/etsy/domain/etsy_listings_check.dart';
 import 'package:cubico_backoffice/features/etsy/presentation/etsy_providers.dart';
@@ -59,7 +60,7 @@ class _ErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -94,7 +95,7 @@ class _Result extends StatelessWidget {
             const SizedBox(height: 16),
             if (listings.isEmpty)
               const Padding(
-                padding: EdgeInsets.symmetric(vertical: 24),
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
                 child: Text("A loja não tem anúncios ativos.", textAlign: TextAlign.center),
               ),
             for (final l in listings) _ListingCard(listing: l, variants: check.variants),
@@ -170,7 +171,7 @@ class _ListingCard extends StatelessWidget {
     final hasProblems = listing.problems > 0;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [

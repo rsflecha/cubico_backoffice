@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:cubico_backoffice/app/theme.dart';
 import 'package:cubico_backoffice/core/colors.dart';
 import 'package:cubico_backoffice/features/costs/domain/filament.dart';
 import 'package:cubico_backoffice/features/costs/presentation/costs_providers.dart';
@@ -48,7 +49,7 @@ class StockScreen extends ConsumerWidget {
               // ainda nada lançado: o stock nasce das compras a fornecedores
               return const Center(
                 child: Padding(
-                  padding: EdgeInsets.all(24),
+                  padding: EdgeInsets.all(AppSpacing.xl),
                   child: Text(
                     "Ainda não há filamento no stock. Lança as compras em Custos e preços → Compras a fornecedores "
                     "(também as antigas) e depois faz o acerto na balança.",
@@ -61,7 +62,7 @@ class StockScreen extends ConsumerWidget {
               return const Center(child: Text("Ainda não há filamentos."));
             }
             return ListView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(AppSpacing.xl),
               children: [
                 Card(
                   child: Column(
