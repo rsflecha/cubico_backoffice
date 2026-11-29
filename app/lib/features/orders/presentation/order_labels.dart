@@ -1,3 +1,4 @@
+import 'package:cubico_backoffice/app/theme.dart';
 import 'package:cubico_backoffice/features/orders/domain/order.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,12 +35,12 @@ extension OrderStatusLabels on OrderStatus {
 
   /// A cor do texto da etiqueta.
   Color get color => switch (this) {
-    OrderStatus.pending => const Color(0xFF92400E),
-    OrderStatus.inProduction => const Color(0xFF1E40AF),
-    OrderStatus.ready => const Color(0xFF3730A3),
-    OrderStatus.shipped => const Color(0xFF5B21B6),
-    OrderStatus.delivered => const Color(0xFF166534),
-    OrderStatus.cancelled => const Color(0xFF52525B),
+    OrderStatus.pending => AppColors.statusPending,
+    OrderStatus.inProduction => AppColors.statusInProduction,
+    OrderStatus.ready => AppColors.statusReady,
+    OrderStatus.shipped => AppColors.statusShipped,
+    OrderStatus.delivered => AppColors.statusDelivered,
+    OrderStatus.cancelled => AppColors.statusCancelled,
   };
 }
 
@@ -52,9 +53,9 @@ extension PaymentStatusLabels on PaymentStatus {
   };
 
   Color get color => switch (this) {
-    PaymentStatus.unpaid => const Color(0xFFB45309),
-    PaymentStatus.paid => const Color(0xFF15803D),
-    PaymentStatus.refunded => const Color(0xFF71717A),
+    PaymentStatus.unpaid => AppColors.warning,
+    PaymentStatus.paid => AppColors.success,
+    PaymentStatus.refunded => AppColors.textMuted,
   };
 }
 
@@ -89,8 +90,8 @@ extension DeliveryMethodLabels on DeliveryMethod {
 
 /// Cor do lucro: verde se ganhou, vermelho se perdeu, cinzento se foi cancelada.
 Color profitColor(Order o) {
-  if (o.status == OrderStatus.cancelled) return const Color(0xFF71717A);
-  return o.profit >= 0 ? const Color(0xFF15803D) : const Color(0xFFB91C1C);
+  if (o.status == OrderStatus.cancelled) return AppColors.textMuted;
+  return o.profit >= 0 ? AppColors.success : AppColors.danger;
 }
 
 /// Os métodos de pagamento das vendas feitas à mão (a criação e o "Marcar como pago").

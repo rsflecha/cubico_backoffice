@@ -319,7 +319,7 @@ class OrdersScreen extends ConsumerWidget {
                                               color:
                                                   o.status ==
                                                       OrderStatus.cancelled
-                                                  ? const Color(0xFF71717A)
+                                                  ? AppColors.textMuted
                                                   : null,
                                             ),
                                           ),
@@ -361,7 +361,7 @@ class OrdersScreen extends ConsumerWidget {
       return Text(
         "${shortDate(deadline)} · atrasada",
         style: const TextStyle(
-          color: Color(0xFFB91C1C),
+          color: AppColors.danger,
           fontWeight: FontWeight.w600,
         ),
       );
@@ -433,7 +433,7 @@ class _OrderCard extends StatelessWidget {
                     euro(o.total),
                     style: AppTextStyles.mono.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: cancelled ? const Color(0xFF71717A) : null,
+                      color: cancelled ? AppColors.textMuted : null,
                     ),
                   ),
                 ],

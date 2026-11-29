@@ -123,7 +123,7 @@ class _MarginsFormState extends ConsumerState<_MarginsForm> {
                 Text(
                   problem,
                   style: const TextStyle(
-                    color: Color(0xFFB91C1C),
+                    color: AppColors.danger,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

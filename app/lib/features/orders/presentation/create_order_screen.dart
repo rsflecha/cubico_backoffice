@@ -727,7 +727,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFE4E4E7)),
+        border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(12),
       ),
       child: LayoutBuilder(builder: (context, constraints) {
@@ -850,7 +850,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
               if (_submitted && problem != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(problem, style: const TextStyle(color: Color(0xFFB91C1C))),
+                  child: Text(problem, style: const TextStyle(color: AppColors.danger)),
                 ),
               Row(
                 children: [
@@ -940,7 +940,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
             if (withButtons) ...[
             const SizedBox(height: 16),
             if (_submitted && problem != null) ...[
-              Text(problem, style: const TextStyle(color: Color(0xFFB91C1C))),
+              Text(problem, style: const TextStyle(color: AppColors.danger)),
               const SizedBox(height: 8),
             ],
             FilledButton(

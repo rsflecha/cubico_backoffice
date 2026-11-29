@@ -174,7 +174,7 @@ class AppShell extends ConsumerWidget {
     final railIndex = sections.indexWhere(
       (s) => s.branch == navigationShell.currentIndex,
     );
-    const muted = Color(0xFFA1A1AA);
+    const muted = AppColors.sidebarText;
 
     return Scaffold(
       body: Row(
@@ -188,7 +188,7 @@ class AppShell extends ConsumerWidget {
                 child: IntrinsicHeight(
                   child: NavigationRail(
                     backgroundColor: AppColors.black,
-                    indicatorColor: const Color(0xFF3F3F46),
+                    indicatorColor: AppColors.sidebarLine,
                     labelType: NavigationRailLabelType.all,
                     selectedIconTheme: const IconThemeData(color: Colors.white),
                     unselectedIconTheme: const IconThemeData(color: muted),
@@ -271,10 +271,10 @@ class AppShell extends ConsumerWidget {
             width: 240,
             child: ListTileTheme(
               data: ListTileThemeData(
-                textColor: Color(0xFFA1A1AA),
-                iconColor: Color(0xFFA1A1AA),
+                textColor: AppColors.sidebarText,
+                iconColor: AppColors.sidebarText,
                 selectedColor: Colors.white,
-                selectedTileColor: Color(0xFF27272A),
+                selectedTileColor: AppColors.sidebarSelected,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(8),
                 ),
@@ -301,7 +301,7 @@ class AppShell extends ConsumerWidget {
                             ),
                             Text(
                               "Backoffice",
-                              style: TextStyle(color: Color(0xFFA1A1AA)),
+                              style: TextStyle(color: AppColors.sidebarText),
                             ),
                           ],
                         ),
@@ -359,13 +359,13 @@ class AppShell extends ConsumerWidget {
                         onTap: () => navigationShell.goBranch(6),
                       ),
                     const Spacer(),
-                    const Divider(color: Color(0xFF3F3F46)),
+                    const Divider(color: AppColors.sidebarLine),
                     const SizedBox(height: 12),
                     Row(
                       children: [
                         CircleAvatar(
                           radius: 18,
-                          backgroundColor: const Color(0xFF3F3F46),
+                          backgroundColor: AppColors.sidebarLine,
                           child: Text(
                             (user?.name ?? "?")[0],
                             style: const TextStyle(color: Colors.white),
@@ -388,7 +388,7 @@ class AppShell extends ConsumerWidget {
                                     ? "Administrador"
                                     : "Colaborador",
                                 style: const TextStyle(
-                                  color: Color(0xFFA1A1AA),
+                                  color: AppColors.sidebarText,
                                   fontSize: 12,
                                 ),
                               ),
@@ -401,7 +401,7 @@ class AppShell extends ConsumerWidget {
                             onPressed: () => showChangePasswordDialog(context),
                             icon: const Icon(
                               Icons.key_outlined,
-                              color: Color(0xFFA1A1AA),
+                              color: AppColors.sidebarText,
                             ),
                           ),
                         IconButton(
@@ -410,7 +410,7 @@ class AppShell extends ConsumerWidget {
                               ref.read(sessionProvider.notifier).signOut(),
                           icon: const Icon(
                             Icons.logout,
-                            color: Color(0xFFA1A1AA),
+                            color: AppColors.sidebarText,
                           ),
                         ),
                       ],

@@ -167,7 +167,7 @@ class _FilamentsTabState extends ConsumerState<FilamentsTab> {
                             Text(
                               euro(f.listPrice),
                               style: AppTextStyles.mono.copyWith(
-                                color: const Color(0xFF71717A),
+                                color: AppColors.textMuted,
                                 decoration: f.discountPct > 0
                                     ? TextDecoration.lineThrough
                                     : null,
@@ -203,7 +203,7 @@ class _FilamentsTabState extends ConsumerState<FilamentsTab> {
                               euro(f.shippingCost / f.spoolsInOrder),
                               style: AppTextStyles.mono.copyWith(
                                 color: f.shippingCost == 0
-                                    ? const Color(0xFF71717A)
+                                    ? AppColors.textMuted
                                     : null,
                               ),
                             ),
@@ -561,7 +561,7 @@ class _FilamentFormState extends ConsumerState<_FilamentForm> {
           ),
           if (problem != null) ...[
             const SizedBox(height: 8),
-            Text(problem, style: const TextStyle(color: Color(0xFFB91C1C))),
+            Text(problem, style: const TextStyle(color: AppColors.danger)),
           ],
         ],
       ),
@@ -736,7 +736,7 @@ class _DiscountBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const green = Color(0xFF15803D);
+    const green = AppColors.success;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(

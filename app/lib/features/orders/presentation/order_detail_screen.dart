@@ -528,7 +528,7 @@ class OrderDetailScreen extends ConsumerWidget {
                       : shortDate(deadline),
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: order.isOverdue ? const Color(0xFFB91C1C) : null,
+                    color: order.isOverdue ? AppColors.danger : null,
                   ),
                 ),
               ),

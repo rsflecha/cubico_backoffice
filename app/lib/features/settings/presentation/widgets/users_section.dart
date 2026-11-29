@@ -1,3 +1,4 @@
+import 'package:cubico_backoffice/app/theme.dart';
 import 'package:cubico_backoffice/core/api/api_exception.dart';
 import 'package:cubico_backoffice/features/auth/domain/app_user.dart';
 import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart';
@@ -328,7 +329,7 @@ class _NewUserDialogState extends State<_NewUserDialog> {
             // antes, o botão "Juntar" não fazia nada e não dizia porquê
             if (_submitted && problem != null) ...[
               const SizedBox(height: 12),
-              Text(problem, style: const TextStyle(color: Color(0xFFB91C1C))),
+              Text(problem, style: const TextStyle(color: AppColors.danger)),
             ],
           ],
         ),

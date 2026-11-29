@@ -413,7 +413,7 @@ class _ComponentFormState extends ConsumerState<_ComponentForm> {
           ),
           if (problem != null) ...[
             const SizedBox(height: 8),
-            Text(problem, style: const TextStyle(color: Color(0xFFB91C1C))),
+            Text(problem, style: const TextStyle(color: AppColors.danger)),
           ],
         ],
       ),

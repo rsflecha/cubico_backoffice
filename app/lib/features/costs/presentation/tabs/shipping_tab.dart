@@ -125,7 +125,7 @@ class _ShippingTabState extends ConsumerState<ShippingTab> {
                         price == null ? "acima do limite" : euro(price),
                         style: AppTextStyles.mono.copyWith(
                           fontWeight: FontWeight.w700,
-                          color: price == null ? const Color(0xFFB91C1C) : null,
+                          color: price == null ? AppColors.danger : null,
                         ),
                       );
                     }),

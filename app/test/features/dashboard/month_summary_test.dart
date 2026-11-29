@@ -1,0 +1,103 @@
+import 'package:cubico_backoffice/features/dashboard/domain/month_summary.dart';
+import 'package:cubico_backoffice/features/orders/domain/order.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// As contas do Dashboard: o mês até hoje, o mês anterior até ao mesmo dia,
+/// os dias do gráfico e quantos cartões cabem por linha.
+
+Order _order(int n, DateTime created, double price, {OrderStatus status = OrderStatus.delivered}) => Order(
+  id: n,
+  orderNumber: n,
+  channelId: 1,
+  customerName: "Cliente $n",
+  status: status,
+  createdAt: created,
+  updatedAt: created,
+  lines: [OrderLine(id: n, variantId: 1, unitPrice: price, unitCost: 2)],
+);
+
+void main() {
+  group("comparação de meses", () {
+    test("as canceladas não contam como encomendas do mês", () {
+      final now = DateTime(2026, 11, 29, 10);
+      final c = monthComparison([
+        _order(1, DateTime(2026, 11, 3), 10),
+        _order(2, DateTime(2026, 11, 5), 20, status: OrderStatus.cancelled),
+      ], now);
+      expect(c.current.orders, 1);
+      expect(c.current.sales, 10);
+    });
+
+    test("o mês anterior só conta até ao mesmo dia", () {
+      final now = DateTime(2026, 11, 10, 9);
+      final c = monthComparison([
+        _order(1, DateTime(2026, 10, 2), 10),
+        _order(2, DateTime(2026, 10, 10, 23, 30), 5), // dia 10: conta
+        _order(3, DateTime(2026, 10, 11), 100), // dia 11: já não conta
+        _order(4, DateTime(2026, 11, 1), 7),
+      ], now);
+      expect(c.previous.orders, 2);
+      expect(c.previous.sales, 15);
+      expect(c.previousLastDay, 10);
+      expect(c.current.sales, 7);
+    });
+
+    test("31 de março compara com fevereiro inteiro (28 dias)", () {
+      final now = DateTime(2026, 3, 31, 12);
+      final c = monthComparison([
+        _order(1, DateTime(2026, 2, 28, 20), 9),
+        _order(2, DateTime(2026, 3, 1), 4),
+      ], now);
+      expect(c.previous.sales, 9);
+      expect(c.previousLastDay, 28);
+    });
+
+    test("em janeiro, o mês anterior é dezembro do ano passado", () {
+      final now = DateTime(2027, 1, 15);
+      final c = monthComparison([_order(1, DateTime(2026, 12, 15), 12)], now);
+      expect(c.previous.sales, 12);
+    });
+  });
+
+  group("dias do gráfico", () {
+    final now = DateTime(2026, 11, 29, 10);
+
+    test("hoje sem encomendas não aparece como 0: o gráfico acaba ontem", () {
+      final days = chartDays([_order(1, DateTime(2026, 11, 28), 10)], now);
+      expect(days.length, 13);
+      expect(days.first.day, DateTime(2026, 11, 16));
+      expect(days.last.day, DateTime(2026, 11, 28));
+      expect(days.last.sales, 10);
+    });
+
+    test("hoje com uma venda aparece", () {
+      final days = chartDays([_order(1, DateTime(2026, 11, 29, 9), 10)], now);
+      expect(days.length, 14);
+      expect(days.last.day, DateTime(2026, 11, 29));
+      expect(days.last.sales, 10);
+    });
+
+    test("uma cancelada hoje não faz aparecer o dia de hoje", () {
+      final days = chartDays([_order(1, DateTime(2026, 11, 29, 9), 10, status: OrderStatus.cancelled)], now);
+      expect(days.length, 13);
+    });
+  });
+
+  group("cartões por linha", () {
+    test("no telemóvel, 2 por linha", () {
+      expect(kpiColumns(7, 360, isPhone: true), 2);
+    });
+
+    test("no ecrã grande, os 7 cartões ficam em 2 linhas equilibradas (4 + 3)", () {
+      expect(kpiColumns(7, 1400), 4);
+    });
+
+    test("num ecrã médio, os que couberem com pelo menos 200 px", () {
+      expect(kpiColumns(7, 650), 3);
+    });
+
+    test("o colaborador tem só 2 cartões: ficam lado a lado", () {
+      expect(kpiColumns(2, 1400), 2);
+    });
+  });
+}

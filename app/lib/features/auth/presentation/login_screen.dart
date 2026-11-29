@@ -150,13 +150,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7), // âmbar claro: um aviso, não um erro
+                  color: AppColors.warningSurface, // âmbar claro: um aviso, não um erro
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: const Color(0xFFF59E0B)),
+                  border: Border.all(color: AppColors.warningBorder),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.info_outline, color: Color(0xFFB45309)),
+                    const Icon(Icons.info_outline, color: AppColors.warning),
                     const SizedBox(width: 8),
                     Expanded(child: Text(message)),
                   ],
@@ -192,7 +192,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               title: const Text("Manter sessão"),
             ),
             if (_error != null) ...[
-              Text(_error!, style: const TextStyle(color: Color(0xFFB91C1C))),
+              Text(_error!, style: const TextStyle(color: AppColors.danger)),
               const SizedBox(height: 8),
             ],
             FilledButton(

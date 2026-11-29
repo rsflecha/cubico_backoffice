@@ -1,3 +1,4 @@
+import 'package:cubico_backoffice/app/theme.dart';
 import 'package:cubico_backoffice/features/auth/domain/auth_repository.dart';
 import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -117,7 +118,7 @@ class _ChangePasswordDialogState extends ConsumerState<ChangePasswordDialog> {
               title: const Text("Mostrar as palavras-passe"),
             ),
             if (problem != null)
-              Text(problem, style: const TextStyle(color: Color(0xFFB91C1C))),
+              Text(problem, style: const TextStyle(color: AppColors.danger)),
           ],
         ),
       ),

@@ -581,7 +581,7 @@ class CostCardState extends ConsumerState<CostCard> {
         if (changes)
           Text(
             "O SKU muda (era ${v.sku}). Se esta variante está na Etsy, muda-o lá também.",
-            style: const TextStyle(color: Color(0xFFB45309), fontSize: 12),
+            style: const TextStyle(color: AppColors.warning, fontSize: 12),
           ),
       ],
     );
@@ -662,13 +662,13 @@ class CostCardState extends ConsumerState<CostCard> {
     final Color color;
     final String message;
     if (margin >= target) {
-      color = const Color(0xFF15803D);
+      color = AppColors.success;
       message = "Margem saudável.";
     } else if (margin >= minimum) {
-      color = const Color(0xFFB45309);
+      color = AppColors.warning;
       message = "Abaixo da margem alvo (${target.toStringAsFixed(0)}%).";
     } else {
-      color = const Color(0xFFB91C1C);
+      color = AppColors.danger;
       message = "Margem baixa: revê o preço.";
     }
 

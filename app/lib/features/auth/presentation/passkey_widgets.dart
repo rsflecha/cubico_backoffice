@@ -1,3 +1,4 @@
+import 'package:cubico_backoffice/app/theme.dart';
 import 'dart:async';
 
 import 'package:cubico_backoffice/features/auth/domain/passkey.dart';
@@ -16,7 +17,7 @@ String passkeyName() => switch (defaultTargetPlatform) {
 /// "19/11/2026"
 String _date(DateTime d) => "${d.day.toString().padLeft(2, "0")}/${d.month.toString().padLeft(2, "0")}/${d.year}";
 
-const _errorColor = Color(0xFFB91C1C);
+const _errorColor = AppColors.danger;
 
 // ═══════════════ Login: "Entrar com Face ID" ═══════════════
 

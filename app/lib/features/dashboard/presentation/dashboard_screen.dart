@@ -12,6 +12,7 @@ import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart
 import 'package:cubico_backoffice/features/costs/domain/fixed_cost.dart';
 import 'package:cubico_backoffice/features/costs/presentation/costs_providers.dart';
 import 'package:cubico_backoffice/features/dashboard/domain/attention.dart';
+import 'package:cubico_backoffice/features/dashboard/domain/month_summary.dart';
 import 'package:cubico_backoffice/features/dashboard/presentation/investment_card.dart';
 
 class DashboardScreen extends ConsumerWidget {
@@ -37,15 +38,27 @@ class DashboardScreen extends ConsumerWidget {
       ),
       body: orders.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stack) => Center(child: Text("Erro: $error")),
+        // nada de texto técnico: uma frase e o botão para tentar outra vez
+        error: (error, stack) => Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text("Não foi possível carregar as encomendas."),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: () => ref.invalidate(ordersProvider), child: const Text("Tentar outra vez")),
+            ],
+          ),
+        ),
         data: (list) {
           final now = DateTime.now();
-          // as encomendas deste mês
-          final month = list
-              .where((o) => o.createdAt.year == now.year && o.createdAt.month == now.month)
-              .toList();
-          final sales = month.fold(0.0, (sum, o) => sum + o.total);
-          final profit = month.fold(0.0, (sum, o) => sum + o.profit);
+          // este mês até hoje (sem as canceladas) e o mês anterior até ao mesmo dia
+          final comparison = monthComparison(list, now);
+          final month = comparison.current;
+          final before = comparison.previous;
+          final sales = month.sales;
+          final profit = month.profit;
+          // "mês passado até dia 29: 98,20 €" — o número sozinho não diz se é bom ou mau
+          String vsBefore(String value) => "mês passado até dia ${comparison.previousLastDay}: $value";
           // os custos fixos do mês (Etsy Plus…), tirados ao lucro das encomendas.
           // Só o administrador os pede (ao colaborador, a API responderia 403).
           // null = ainda não chegaram ou falharam: mostra-se "—", nunca um 0 € que parece verdade.
@@ -54,8 +67,9 @@ class DashboardScreen extends ConsumerWidget {
               ?.where((c) => c.isActiveIn(now.year, now.month)) // só os que se pagam neste mês
               .fold<double>(0.0, (sum, c) => sum + c.monthlyValue);
           final double? netProfit = fixedCosts == null ? null : profit - fixedCosts;
-          final pending = list.where((o) =>
-          o.status == OrderStatus.pending || o.status == OrderStatus.inProduction).toList();
+          final pending = list
+              .where((o) => o.status == OrderStatus.pending || o.status == OrderStatus.inProduction)
+              .toList();
           final overdue = list.where((o) => o.isOverdueAt(now)).toList();
           // a lista de baixo: as por fazer e todas as atrasadas (também as prontas por enviar)
           final attention = attentionOrders(list, now);
@@ -65,56 +79,58 @@ class DashboardScreen extends ConsumerWidget {
           return ListView(
             padding: EdgeInsets.all(isPhone ? 12 : 24),
             children: [
-            // LayoutBuilder: no telemóvel, os cartões ficam 2 por linha
-            // (com 220 px fixos, cabia só 1 e o ecrã era só cartões)
-            LayoutBuilder(
-              builder: (context, constraints) {
-                const gap = 12.0;
-                final width = isPhone ? (constraints.maxWidth - gap) / 2 : 220.0;
-                return Wrap(
-                  spacing: isPhone ? gap : 16,
-                  runSpacing: isPhone ? gap : 16,
-                  children: [
-                    if (canSeeCosts) ...[
-                      _kpi(context, "Vendas do mês", euro(sales), width: width),
+              // LayoutBuilder: os cartões repartem a largura toda. Telemóvel: 2 por linha;
+              // ecrã grande: linhas equilibradas (7 cartões = 4 + 3), sem um buraco à direita
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final gap = isPhone ? 12.0 : 16.0;
+                  final count = canSeeCosts ? 7 : 2;
+                  final columns = kpiColumns(count, constraints.maxWidth, isPhone: isPhone, gap: gap);
+                  // floorToDouble: um píxel a mais e o último cartão saltava de linha
+                  final width = ((constraints.maxWidth - gap * (columns - 1)) / columns).floorToDouble();
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: [
+                      if (canSeeCosts) ...[
+                        _kpi(context, "Vendas do mês", euro(sales), width: width, note: vsBefore(euro(before.sales))),
+                        // cor só no que precisa de atenção: o lucro só fica vermelho se for negativo
+                        _kpi(
+                          context,
+                          "Lucro do mês",
+                          euro(profit),
+                          width: width,
+                          color: profit < 0 ? AppColors.danger : null,
+                          note: vsBefore(euro(before.profit)),
+                        ),
+                        _kpi(context, "Custos fixos do mês", fixedCosts == null ? "—" : euro(fixedCosts), width: width),
+                        _kpi(
+                          context,
+                          "Lucro depois dos fixos",
+                          netProfit == null ? "—" : euro(netProfit),
+                          width: width,
+                          color: netProfit != null && netProfit < 0 ? AppColors.danger : null,
+                        ),
+                        _kpi(
+                          context,
+                          "Encomendas do mês",
+                          "${month.orders}",
+                          width: width,
+                          note: vsBefore("${before.orders}"),
+                        ),
+                      ],
+                      _kpi(context, "Por fazer", "${pending.length}", width: width),
                       _kpi(
                         context,
-                        "Lucro do mês",
-                        euro(profit),
+                        "Atrasadas",
+                        "${overdue.length}",
                         width: width,
-                        color: profit >= 0 ? const Color(0xFF15803D) : const Color(0xFFB91C1C),
+                        color: overdue.isEmpty ? null : AppColors.danger,
                       ),
-                      _kpi(
-                        context,
-                        "Custos fixos do mês",
-                        fixedCosts == null ? "—" : euro(fixedCosts),
-                        width: width,
-                      ),
-                      _kpi(
-                        context,
-                        "Lucro depois dos fixos",
-                        netProfit == null ? "—" : euro(netProfit),
-                        width: width,
-                        color: netProfit == null
-                            ? null
-                            : netProfit >= 0
-                                ? const Color(0xFF15803D)
-                                : const Color(0xFFB91C1C),
-                      ),
-                      _kpi(context, "Encomendas do mês", "${month.length}", width: width),
                     ],
-                    _kpi(context, "Por fazer", "${pending.length}", width: width),
-                    _kpi(
-                      context,
-                      "Atrasadas",
-                      "${overdue.length}",
-                      width: width,
-                      color: overdue.isEmpty ? null : const Color(0xFFB91C1C),
-                    ),
-                  ],
-                );
-              },
-            ),
+                  );
+                },
+              ),
               // o gráfico tem o lucro: só para quem pode ver custos.
               // `...[ ]` põe os DOIS (espaço e cartão) dentro do if; sem ele,
               // o if só apanhava o SizedBox e o colaborador via o gráfico.
@@ -126,8 +142,7 @@ class DashboardScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text("Vendas e lucro · últimos 14 dias",
-                            style: Theme.of(context).textTheme.titleMedium),
+                        Text("Vendas e lucro · últimos 14 dias", style: Theme.of(context).textTheme.titleMedium),
                         const SizedBox(height: 16),
                         SizedBox(height: 240, child: _chart(list, compact: isPhone)),
                         const SizedBox(height: 8),
@@ -135,7 +150,7 @@ class DashboardScreen extends ConsumerWidget {
                           children: [
                             _Legend(color: AppColors.orange, label: "Vendas"),
                             SizedBox(width: 16),
-                            _Legend(color: Color(0xFF15803D), label: "Lucro"),
+                            _Legend(color: AppColors.success, label: "Lucro"),
                           ],
                         ),
                       ],
@@ -143,10 +158,7 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                 ),
               ],
-              if (isAdmin) ...[
-                const SizedBox(height: 24),
-                const InvestmentCard(),
-              ],
+              if (isAdmin) ...[const SizedBox(height: 24), const InvestmentCard()],
               const SizedBox(height: 24),
               Text("Precisam de atenção", style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
@@ -161,15 +173,16 @@ class DashboardScreen extends ConsumerWidget {
                         ListTile(
                           leading: Text(
                             "#${o.orderNumber}",
-                            style: AppTextStyles.mono.copyWith(
-                                color: AppColors.orange, fontWeight: FontWeight.w700),
+                            style: AppTextStyles.mono.copyWith(color: AppColors.orange, fontWeight: FontWeight.w700),
                           ),
                           title: Text(o.customerName),
-                          subtitle: Text(o.shipByDate == null
-                              ? "Sem prazo"
-                              : o.isOverdueAt(now)
-                              ?"Prazo ${shortDate(o.shipByDate!)} · atrasada"
-                              : "Prazo ${shortDate(o.shipByDate!)}"),
+                          subtitle: Text(
+                            o.shipByDate == null
+                                ? "Sem prazo"
+                                : o.isOverdueAt(now)
+                                ? "Prazo ${shortDate(o.shipByDate!)} · atrasada"
+                                : "Prazo ${shortDate(o.shipByDate!)}",
+                          ),
                           trailing: StatusBadge(o.status),
                           onTap: () => context.push("/orders/${o.id}"),
                         ),
@@ -190,31 +203,44 @@ class DashboardScreen extends ConsumerWidget {
     String value, {
     Color? color,
     double width = 220,
+    String? note, // linha pequena por baixo: a comparação com o mês anterior
   }) {
     return SizedBox(
       width: width,
       child: Card(
         margin: EdgeInsets.zero, // o espaço entre cartões é o do Wrap
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // o nome pode ir a 2 linhas ("Lucro depois dos fixos")
-              Text(label, style: Theme.of(context).textTheme.bodySmall, maxLines: 2),
-              const SizedBox(height: 6),
-              // FittedBox: se o valor não couber (ex.: "1 234,56 €" num cartão
-              // estreito), encolhe a letra em vez de partir ou cortar
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  value,
-                  style: AppTextStyles.mono
-                      .copyWith(fontSize: 24, fontWeight: FontWeight.w700, color: color),
+        // altura mínima igual para todos: os cartões sem nota ficavam mais baixos
+        // que os vizinhos e as linhas desalinhavam
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 104),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // o nome pode ir a 2 linhas ("Lucro depois dos fixos")
+                Text(label, style: Theme.of(context).textTheme.bodySmall, maxLines: 2),
+                const SizedBox(height: 6),
+                // FittedBox: se o valor não couber (ex.: "1 234,56 €" num cartão
+                // estreito), encolhe a letra em vez de partir ou cortar
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: AppTextStyles.mono.copyWith(fontSize: 24, fontWeight: FontWeight.w700, color: color),
+                  ),
                 ),
-              ),
-            ],
+                if (note != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    note,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
+                    maxLines: 2,
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -240,9 +266,7 @@ class DashboardScreen extends ConsumerWidget {
                 contentPadding: EdgeInsets.zero,
                 leading: CircleAvatar(child: Text(user.name[0])),
                 title: Text(user.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(
-                  "${user.email} · ${user.isAdmin ? "Administrador" : "Colaborador"}",
-                ),
+                subtitle: Text("${user.email} · ${user.isAdmin ? "Administrador" : "Colaborador"}"),
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
@@ -263,20 +287,13 @@ class DashboardScreen extends ConsumerWidget {
   /// O gráfico: um ponto por dia, das vendas e do lucro.
   /// [compact]: telemóvel, com menos espaço para as datas por baixo.
   Widget _chart(List<Order> orders, {bool compact = false}) {
-    final today = DateTime.now();
-    final start = DateTime(today.year, today.month, today.day).subtract(const Duration(days: 13));
+    // os últimos 14 dias; hoje só entra se já tiver encomendas (um 0 a meio do dia
+    // desenhava uma queda que ainda não aconteceu)
+    final days = chartDays(orders, DateTime.now());
+    final start = days.first.day;
 
-    final sales = <FlSpot>[];
-    final profit = <FlSpot>[];
-    for (var i = 0; i < 14; i++) {
-      final day = start.add(Duration(days: i));
-      final ofDay = orders.where((o) =>
-      o.createdAt.year == day.year &&
-          o.createdAt.month == day.month &&
-          o.createdAt.day == day.day);
-      sales.add(FlSpot(i.toDouble(), ofDay.fold(0.0, (s, o) => s + o.total)));
-      profit.add(FlSpot(i.toDouble(), ofDay.fold(0.0, (s, o) => s + o.profit)));
-    }
+    final sales = [for (var i = 0; i < days.length; i++) FlSpot(i.toDouble(), days[i].sales)];
+    final profit = [for (var i = 0; i < days.length; i++) FlSpot(i.toDouble(), days[i].profit)];
 
     LineChartBarData line(List<FlSpot> spots, Color color) => LineChartBarData(
       spots: spots,
@@ -286,18 +303,14 @@ class DashboardScreen extends ConsumerWidget {
       // subidas e descidas entre os dias que não aconteceram
       isCurved: false,
       dotData: FlDotData(
-        getDotPainter: (spot, percent, bar, index) =>
-            FlDotCirclePainter(radius: 3, color: color, strokeWidth: 0),
+        getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(radius: 3, color: color, strokeWidth: 0),
       ),
     );
 
     return LineChart(
       LineChartData(
         minY: 0,
-        lineBarsData: [
-          line(sales, AppColors.orange),
-          line(profit, const Color(0xFF15803D)),
-        ],
+        lineBarsData: [line(sales, AppColors.orange), line(profit, AppColors.success)],
         gridData: const FlGridData(drawVerticalLine: false),
         borderData: FlBorderData(show: false),
         // a caixinha que aparece ao passar por cima: valores em euros, com 2 casas
@@ -309,7 +322,7 @@ class DashboardScreen extends ConsumerWidget {
                 LineTooltipItem(
                   "${s.barIndex == 0 ? "Vendas" : "Lucro"}: ${euro(s.y)}",
                   TextStyle(
-                    color: s.barIndex == 0 ? AppColors.orange : const Color(0xFF4ADE80),
+                    color: s.barIndex == 0 ? AppColors.orange : AppColors.successOnDark,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -323,8 +336,7 @@ class DashboardScreen extends ConsumerWidget {
             sideTitles: SideTitles(
               showTitles: true,
               reservedSize: 44,
-              getTitlesWidget: (value, meta) =>
-                  Text("${value.toInt()} €", style: const TextStyle(fontSize: 11)),
+              getTitlesWidget: (value, meta) => Text("${value.toInt()} €", style: const TextStyle(fontSize: 11)),
             ),
           ),
           bottomTitles: AxisTitles(

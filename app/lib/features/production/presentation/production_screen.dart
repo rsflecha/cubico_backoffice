@@ -215,7 +215,7 @@ class ProductionScreen extends ConsumerWidget {
             if (jobs.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text("Vazio", style: TextStyle(color: Color(0xFF71717A))),
+                child: Text("Vazio", style: TextStyle(color: AppColors.textMuted)),
               ),
             for (final job in jobs) _card(context, ref, job, variants),
             if (hidden > 0)
@@ -223,7 +223,7 @@ class ProductionScreen extends ConsumerWidget {
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
                   "+$hidden concluída${hidden == 1 ? "" : "s"} há mais de 1 dia",
-                  style: const TextStyle(color: Color(0xFF71717A)),
+                  style: const TextStyle(color: AppColors.textMuted),
                 ),
               ),
           ],
@@ -296,7 +296,7 @@ class ProductionScreen extends ConsumerWidget {
                     ),
                   )
                 else
-                  const Text("Manual", style: TextStyle(color: Color(0xFF71717A))),
+                  const Text("Manual", style: TextStyle(color: AppColors.textMuted)),
                 const Spacer(),
                 if (job.nextStatus != null)
                   IconButton(

@@ -57,7 +57,8 @@ class _Content extends StatelessWidget {
           note = "sem dados para calcular";
         } else {
           value = "${gramsText(grams)} ≈ ${euro(euros)}";
-          note = "comprado − em stock − vendido; as vendas antigas contam a receita de hoje";
+          // fica uma palavra: é uma estimativa (as vendas antigas contam a receita de hoje)
+          note = "estimativa";
         }
     }
     return _Line(label: "Desperdício", value: value, note: note, noteStyle: small);
@@ -82,14 +83,14 @@ class _Content extends StatelessWidget {
           label: "Investido",
           value: euro(invested.total),
           note:
-              "${euro(invested.filament)} filamento · ${euro(invested.component)} embalagens e componentes · "
-              "${euro(invested.other)} equipamento e outros",
+              "filamento ${euro(invested.filament)} · componentes ${euro(invested.component)} · "
+              "outros ${euro(invested.other)}",
         ),
         _Line(label: "Vendas", value: euro(s.sales)),
         _Line(
           label: "Lucro",
           value: euro(s.profit),
-          note: "já tira ${euro(s.fixedCosts)} de custos fixos",
+          note: "depois de ${euro(s.fixedCosts)} de custos fixos",
         ),
         if (s.fixedCostsUnconfirmed > 0)
           Padding(

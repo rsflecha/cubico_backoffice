@@ -175,7 +175,7 @@ class CustomerDetailScreen extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
-          Icon(icon, size: 18, color: const Color(0xFF71717A)),
+          Icon(icon, size: 18, color: AppColors.textMuted),
           const SizedBox(width: 12),
           Expanded(child: Text(text)),
         ],
@@ -203,7 +203,7 @@ class CustomerDetailScreen extends ConsumerWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.place_outlined, size: 18, color: Color(0xFF71717A)),
+                const Icon(Icons.place_outlined, size: 18, color: AppColors.textMuted),
                 const SizedBox(width: 12),
                 Expanded(child: Text(a.oneLine)),
               ],
