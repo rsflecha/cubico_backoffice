@@ -1,5 +1,5 @@
-import '../domain/shipping_rate.dart';
-import '../domain/shipping_rate_repository.dart';
+import 'package:cubico_backoffice/features/costs/domain/shipping_rate.dart';
+import 'package:cubico_backoffice/features/costs/domain/shipping_rate_repository.dart';
 
 class DemoShippingRateRepository implements ShippingRateRepository {
   final List<ShippingRate> _items = [
