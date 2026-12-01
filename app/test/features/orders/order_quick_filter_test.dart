@@ -67,10 +67,18 @@ void main() {
     tester.view.physicalSize = const Size(1400, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    // o ecrã usa a hora de agora: as datas contam a partir de hoje (com datas fixas,
+    // o teste passava a 29/11 e falhava a 01/12, quando o prazo de 29/11 ficou para trás)
+    final today = DateTime.now();
+    final live = [
+      _o(1, today, shipBy: today.add(const Duration(days: 10))), // pendente, a tempo
+      _o(4, today.subtract(const Duration(days: 40)), shipBy: today.subtract(const Duration(days: 10))), // atrasada
+      _o(2, today, status: OrderStatus.delivered),
+    ];
     final container = ProviderContainer(overrides: [
       demoModeProvider.overrideWith(_Demo.new),
       sessionProvider.overrideWith(_Admin.new),
-      ordersProvider.overrideWith((ref) async => _orders),
+      ordersProvider.overrideWith((ref) async => live),
     ]);
     addTearDown(container.dispose);
     container.read(orderQuickFilterProvider.notifier).select(OrderQuickFilter.overdue);
