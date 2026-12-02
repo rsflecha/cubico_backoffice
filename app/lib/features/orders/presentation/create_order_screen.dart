@@ -25,7 +25,7 @@ import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart
 
 /// Os métodos de pagamento (do seed.sql). Mais tarde vêm das definições.
 
-/// Criar uma encomenda à mão: vendas pessoalmente, pelo Instagram ou pelo Facebook.
+/// Criar uma encomenda à mão: vendas pessoalmente, pelo Instagram, pelo Facebook ou pela Vinted.
 /// O código do canal Vinted (migração 018).
 const _vinted = "vinted";
 
@@ -647,7 +647,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
         padding: EdgeInsets.all(isPhone ? AppSpacing.md : AppSpacing.xl),
         children: [
           Text(
-            "Para vendas feitas pessoalmente, pelo Instagram ou pelo Facebook. As da Etsy entram sozinhas.",
+            "Para vendas feitas pessoalmente, pelo Instagram, pelo Facebook ou pela Vinted. As da Etsy entram sozinhas.",
             style: Theme.of(context).textTheme.bodyMedium,
           ),
           const SizedBox(height: 16),
@@ -970,6 +970,10 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
             // o custo e o lucro, só para quem pode ver
             if (canSeeCosts) ...[
               const SizedBox(height: 8),
+              // o envio que TU pagas aos CTT, à vista: com portes cobrados a 0 € ele sai todo do
+              // lucro (a 1012 e a 1013 foram gravadas assim sem se dar por isso)
+              if (_delivery == DeliveryMethod.carrier)
+                line("Envio CTT (pagas tu)", euro(draft.shippingPaid)),
               line("Custo estimado", euro(draft.cost)),
               line(
                 "Lucro estimado",
@@ -979,7 +983,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
               ),
               if (_delivery == DeliveryMethod.carrier)
                 Text(
-                  "Inclui ${euro(draft.shippingPaid)} de portes reais (CTT Registado).",
+                  "O custo estimado já inclui o envio CTT.",
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
             ],
