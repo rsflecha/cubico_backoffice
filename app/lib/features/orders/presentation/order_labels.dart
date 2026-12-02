@@ -84,7 +84,7 @@ extension DeliveryMethodLabels on DeliveryMethod {
     DeliveryMethod.carrier => "Transportadora",
     DeliveryMethod.hand => "Entrega em mão",
     DeliveryMethod.pickup => "Levantamento",
-    DeliveryMethod.other => "Outro",
+    DeliveryMethod.other => "Pela plataforma",
   };
 }
 

@@ -31,7 +31,7 @@ void main() {
     expect(find.byType(ChoiceChip), findsNothing);
     expect(find.text("Etsy"), findsOneWidget);
     expect(find.text("Venda direta"), findsOneWidget);
-    expect(find.text("Instagram, Facebook, Pessoalmente"), findsOneWidget);
+    expect(find.text("Instagram, Facebook, Pessoalmente, Vinted"), findsOneWidget);
     // a venda direta não tem taxas; a Etsy tem
     expect(find.text("Taxas 0,00 €"), findsOneWidget);
     expect(find.textContaining("Taxas "), findsNWidgets(2));

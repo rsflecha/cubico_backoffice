@@ -26,6 +26,9 @@ import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart
 /// Os métodos de pagamento (do seed.sql). Mais tarde vêm das definições.
 
 /// Criar uma encomenda à mão: vendas pessoalmente, pelo Instagram ou pelo Facebook.
+/// O código do canal Vinted (migração 018).
+const _vinted = "vinted";
+
 class CreateOrderScreen extends ConsumerStatefulWidget {
   const CreateOrderScreen({super.key});
 
@@ -39,6 +42,8 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
   final _customerContact = TextEditingController();
   final _shippingCharged = TextEditingController(text: "0,00"); // o que o cliente paga de portes
   var _delivery = DeliveryMethod.hand;
+  // Vinted: o cliente paga o envio à Vinted e escolhe a transportadora (opcional, só para registo)
+  final _platformCarrier = TextEditingController();
   DateTime? _shipByDate;
   var _paymentMethod = paymentMethods.first;
   var _paymentStatus = PaymentStatus.paid;
@@ -55,7 +60,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
     for (final line in _lines) {
       line.dispose();
     }
-    for (final c in [_customerName, _customerContact, _notes, _shippingCharged]) {
+    for (final c in [_customerName, _customerContact, _notes, _shippingCharged, _platformCarrier]) {
       c.dispose();
     }
     super.dispose();
@@ -186,6 +191,13 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
   }
 
   /// Junta tudo o que está escrito numa encomenda. Serve para o resumo E para gravar.
+  /// A transportadora escrita para a Vinted; vazia ou noutra entrega = nenhuma.
+  String? _platformCarrierName() {
+    if (_delivery != DeliveryMethod.other) return null;
+    final name = _platformCarrier.text.trim();
+    return name.isEmpty ? null : name;
+  }
+
   Order _draftOrder(
       SalesChannel? channel,
       List<Filament> filaments,
@@ -209,7 +221,7 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
       paymentStatus: _paymentStatus,
       paymentMethod: _paymentMethod,
       deliveryMethod: _delivery,
-      carrierName: byCarrier ? "CTT" : null,
+      carrierName: byCarrier ? "CTT" : _platformCarrierName(),
       shippingCharged: shippingCharged,
       // os portes reais: o escalão do Correio Registado (zona 1, Portugal) para o peso total
       shippingPaid: byCarrier
@@ -397,7 +409,15 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
                   ChoiceChip(
                     label: Text(c.name),
                     selected: c.id == channel?.id,
-                    onSelected: (_) => setState(() => _channelId = c.id),
+                    onSelected: (_) => setState(() {
+                      _channelId = c.id;
+                      // na Vinted o envio é pela Vinted; fora dela essa entrega não existe
+                      if (c.code == _vinted) {
+                        _delivery = DeliveryMethod.other;
+                      } else if (_delivery == DeliveryMethod.other) {
+                        _delivery = DeliveryMethod.hand;
+                      }
+                    }),
                   ),
               ],
             ),
@@ -474,9 +494,18 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
             Wrap(
               spacing: 8,
               children: [
-                for (final method in [DeliveryMethod.hand, DeliveryMethod.pickup, DeliveryMethod.carrier])
+                for (final method in [
+                  DeliveryMethod.hand,
+                  DeliveryMethod.pickup,
+                  DeliveryMethod.carrier,
+                  if (channel?.code == _vinted) DeliveryMethod.other,
+                ])
                   ChoiceChip(
-                    label: Text(method == DeliveryMethod.carrier ? "Envio CTT" : method.label),
+                    label: Text(switch (method) {
+                      DeliveryMethod.carrier => "Envio CTT",
+                      DeliveryMethod.other => "Envio pela Vinted",
+                      _ => method.label,
+                    }),
                     selected: _delivery == method,
                     onSelected: (_) => setState(() {
                       _delivery = method;
@@ -487,11 +516,28 @@ class _CreateOrderScreenState extends ConsumerState<CreateOrderScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              _delivery == DeliveryMethod.carrier
-                  ? "Os portes entram no lucro: o que o cliente paga e o que custa enviar."
-                  : "Sem portes. Fica «Pronta» quando a produção terminar.",
+              switch (_delivery) {
+                DeliveryMethod.carrier => "Os portes entram no lucro: o que o cliente paga e o que custa enviar.",
+                DeliveryMethod.other => "O cliente paga o envio à Vinted e escolhe a transportadora: portes a 0 € no lucro.",
+                _ => "Sem portes. Fica «Pronta» quando a produção terminar.",
+              },
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            if (_delivery == DeliveryMethod.other) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                width: 260,
+                child: TextField(
+                  controller: _platformCarrier,
+                  maxLength: 40, // o carrier_name da base tem 40 letras
+                  decoration: const InputDecoration(
+                    labelText: "Transportadora (opcional)",
+                    hintText: "CTT, InPost…",
+                    counterText: "",
+                  ),
+                ),
+              ),
+            ],
             if (_delivery == DeliveryMethod.carrier) ...[
               const SizedBox(height: 12),
               SizedBox(

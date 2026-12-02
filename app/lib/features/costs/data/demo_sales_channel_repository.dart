@@ -16,6 +16,7 @@ class DemoSalesChannelRepository implements SalesChannelRepository {
     SalesChannel(id: 2, code: "instagram", name: "Instagram"),
     SalesChannel(id: 3, code: "facebook", name: "Facebook"),
     SalesChannel(id: 4, code: "in_person", name: "Pessoalmente"),
+    SalesChannel(id: 5, code: "vinted", name: "Vinted"), // migração 018; taxas por confirmar
   ];
 
   Future<void> _latency() => Future.delayed(const Duration(milliseconds: 300));

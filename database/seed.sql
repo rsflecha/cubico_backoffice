@@ -27,7 +27,8 @@ INSERT INTO channels (code, name, transaction_fee, processing_fee, flat_fee, lis
   ('etsy',      'Etsy',         6.50, 4.00, 0.30, 0.20, TRUE),   -- (confirmar) 6,5% + 4% + 0,30 € + 0,20 € de listagem
   ('instagram', 'Instagram',    0.00, 0.00, 0.00, 0.00, FALSE),
   ('facebook',  'Facebook',     0.00, 0.00, 0.00, 0.00, FALSE),
-  ('in_person', 'Pessoalmente', 0.00, 0.00, 0.00, 0.00, FALSE);
+  ('in_person', 'Pessoalmente', 0.00, 0.00, 0.00, 0.00, FALSE),
+  ('vinted',    'Vinted',       0.00, 0.00, 0.00, 0.00, FALSE);   -- migração 018; taxas por confirmar
 
 -- ───────────── Categorias ─────────────
 INSERT INTO categories (name, code, color, sort_order) VALUES

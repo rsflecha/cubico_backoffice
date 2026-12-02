@@ -67,7 +67,7 @@ CREATE TABLE settings (
 
 CREATE TABLE channels (
   id              TINYINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-  code            VARCHAR(20) NOT NULL UNIQUE,  -- etsy, instagram, facebook, in_person (+ shop na v3)
+  code            VARCHAR(20) NOT NULL UNIQUE,  -- etsy, instagram, facebook, in_person, vinted (+ shop na v3)
   name            VARCHAR(60) NOT NULL,
   transaction_fee DECIMAL(5,2) NOT NULL DEFAULT 0,   -- %
   processing_fee  DECIMAL(5,2) NOT NULL DEFAULT 0,   -- %

@@ -182,6 +182,11 @@ $app->post('/api/orders', function (Request $request, Response $response) {
 
     $perHour = printerCostPerHour();
     $byCarrier = ($body['delivery_method'] ?? '') === 'carrier';
+    // 'other' = envio pela plataforma (Vinted): o cliente paga o envio lá e escolhe a
+    // transportadora; aqui os portes ficam a 0 (só o envio por transportadora os conta)
+    $byPlatform = ($body['delivery_method'] ?? '') === 'other';
+    $platformCarrier = mb_substr(trim((string) ($body['carrier_name'] ?? '')), 0, 40); // a coluna é VARCHAR(40)
+    $platformCarrier = $platformCarrier === '' ? null : $platformCarrier;
 
     db()->beginTransaction();
     try {
@@ -217,7 +222,9 @@ $app->post('/api/orders', function (Request $request, Response $response) {
             in_array($body['payment_status'] ?? '', ['paid', 'unpaid'], true) ? $body['payment_status'] : 'unpaid',
             $body['payment_method'] ?? null,
             in_array($body['delivery_method'] ?? '', ['carrier', 'hand', 'pickup', 'other'], true) ? $body['delivery_method'] : 'hand',
-            $byCarrier ? 'CTT' : null,
+            // CTT no envio por transportadora; no envio pela plataforma (Vinted), a transportadora
+            // que o cliente escolheu, se vier; nas outras entregas, nenhuma
+            $byCarrier ? 'CTT' : ($byPlatform ? $platformCarrier : null),
             $shippingCharged = $byCarrier ? (float) ($body['shipping_charged'] ?? 0) : 0.0,
             $shippingPaid,
             toDate($body['ship_by_date'] ?? null),
