@@ -125,27 +125,34 @@ class _EnergyFormState extends ConsumerState<_EnergyForm> {
 
     /// Uma linha de campos lado a lado; no telemóvel, um por baixo do outro
     /// (lado a lado ficavam com ~140 px e os nomes cortados).
-    Widget fieldRow(List<Widget> fields) {
-      if (isPhone) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    // lado a lado só se cada campo ficar com pelo menos 340 px (o rótulo maior, a flutuar,
+    // precisa de ~330); abaixo disso, uns por baixo dos outros. Pela largura do cartão, não
+    // do ecrã: o cartão tem largura máxima, e com 3 campos lado a lado o rótulo
+    // «Horas de impressão por ano» saía cortado
+    Widget fieldRow(List<Widget> fields) => LayoutBuilder(
+      builder: (context, constraints) {
+        final each = (constraints.maxWidth - 16 * (fields.length - 1)) / fields.length;
+        if (isPhone || each < 340) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (i, field) in fields.indexed) ...[
+                if (i > 0) const SizedBox(height: 12),
+                field,
+              ],
+            ],
+          );
+        }
+        return Row(
           children: [
             for (final (i, field) in fields.indexed) ...[
-              if (i > 0) const SizedBox(height: 12),
-              field,
+              if (i > 0) const SizedBox(width: 16),
+              Expanded(child: field),
             ],
           ],
         );
-      }
-      return Row(
-        children: [
-          for (final (i, field) in fields.indexed) ...[
-            if (i > 0) const SizedBox(width: 16),
-            Expanded(child: field),
-          ],
-        ],
-      );
-    }
+      },
+    );
 
     final fields = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -199,7 +199,9 @@ ThemeData buildTheme() {
         shape: buttonShape,
       ).copyWith(
         textStyle: WidgetStateProperty.resolveWith(
-          (states) => TextStyle(
+          // GoogleFonts e não TextStyle: este estilo SUBSTITUI o do tema; sem a família
+          // caía na letra do sistema em vez da Manrope
+          (states) => GoogleFonts.manrope(
             fontWeight: states.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
           ),
         ),

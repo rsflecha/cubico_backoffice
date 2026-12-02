@@ -1,14 +1,12 @@
-import 'dart:io';
-
 import 'package:cubico_backoffice/app/app.dart';
 import 'package:cubico_backoffice/app/router.dart';
 import 'package:cubico_backoffice/features/auth/domain/app_user.dart';
 import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'support/real_fonts.dart';
 
 /// Varrimento do "responsivo": a app inteira (modo demo), cada ecrã em vários tamanhos.
 /// Apanha o que transborda (as faixas amarelas e pretas) e outros erros de desenho,
@@ -36,6 +34,12 @@ const _sizes = {
   "iPhone deitado 844×390": Size(844, 390),
   "iPad ao alto 768×1024": Size(768, 1024),
   "iPad deitado 1024×768": Size(1024, 768),
+  "iPad mini ao alto 744×1133": Size(744, 1133),
+  "iPad 10.ª ao alto 820×1180": Size(820, 1180),
+  "iPad 10.ª deitado 1180×820": Size(1180, 820),
+  "iPad Pro ao alto 1024×1366": Size(1024, 1366),
+  "tablet Android ao alto 800×1280": Size(800, 1280),
+  "tablet Android deitado 1280×800": Size(1280, 800),
   "portátil 1366×768": Size(1366, 768),
   "monitor 1920×1080": Size(1920, 1080),
 };
@@ -112,45 +116,9 @@ Future<List<String>> _scan(WidgetTester tester, Size size, Notifier<AppUser?> Fu
   return problems.toSet().toList();
 }
 
-/// Carrega as fontes verdadeiras da app (Manrope, Poppins, JetBrains Mono) a partir de test/fonts/.
-///
-/// Sem isto, os testes desenham com a fonte de testes do Flutter, onde cada letra é um quadrado
-/// da largura do tamanho da letra: os textos saem muito mais largos do que na app e o varrimento
-/// acusa transbordos que não existem.
-///
-/// O google_fonts procura cada estilo por um nome "Família_peso": "Poppins_regular", "Poppins_600"…
-/// e NÃO cai no nome simples da família (medido: a fonte de testes ganha). Por isso regista-se cada
-/// peso com esse nome exato. A Manrope e a JetBrains Mono são variáveis (um ficheiro para todos os
-/// pesos): servem para todos os nomes, mas podem não engrossar no negrito — larguras aproximadas.
-Future<void> _loadRealFonts() async {
-  // o ficheiro que serve a cada peso (100 a 900)
-  String poppins(int w) => w <= 400
-      ? "Poppins-Regular.ttf"
-      : w == 500
-          ? "Poppins-Medium.ttf"
-          : w == 600
-              ? "Poppins-SemiBold.ttf"
-              : "Poppins-Bold.ttf";
-  final families = <String, String Function(int)>{
-    "Poppins": poppins,
-    "Manrope": (_) => "Manrope-Variable.ttf",
-    "JetBrainsMono": (_) => "JetBrainsMono-Variable.ttf",
-  };
-  for (final family in families.entries) {
-    for (var w = 100; w <= 900; w += 100) {
-      // o google_fonts chama "regular" ao 400
-      final loader = FontLoader("${family.key}_${w == 400 ? "regular" : w}");
-      final bytes = File("test/fonts/${family.value(w)}").readAsBytesSync();
-      loader.addFont(Future.value(ByteData.sublistView(bytes)));
-      await loader.load();
-    }
-  }
-  // sem rede nos testes: não tentar ir buscar à internet (cai logo nas fontes carregadas acima)
-  GoogleFonts.config.allowRuntimeFetching = false;
-}
 
 void main() {
-  setUpAll(_loadRealFonts);
+  setUpAll(loadRealFonts);
 
   for (final entry in _sizes.entries) {
     testWidgets("administrador · ${entry.key}", (tester) async {

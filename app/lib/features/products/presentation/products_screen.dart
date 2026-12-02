@@ -147,7 +147,6 @@ class ProductsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text("Produtos"),
-        centerTitle: true,
         actions: [
           if (canSeeCosts)
             Padding(

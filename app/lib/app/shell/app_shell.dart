@@ -80,8 +80,10 @@ class AppShell extends ConsumerWidget {
       // "Encomendas" partia-se em duas linhas. A 11 px cabe numa só.
       bottomNavigationBar: NavigationBarTheme(
         data: NavigationBarTheme.of(context).copyWith(
+          // a partir da letra do tema (Manrope): este estilo substitui o do tema,
+          // e um TextStyle sem família caía na letra do sistema
           labelTextStyle: WidgetStateProperty.resolveWith(
-            (states) => TextStyle(
+            (states) => Theme.of(context).textTheme.labelMedium!.copyWith(
               fontSize: labelSize,
               fontWeight: states.contains(WidgetState.selected)
                   ? FontWeight.w600
@@ -175,6 +177,7 @@ class AppShell extends ConsumerWidget {
       (s) => s.branch == navigationShell.currentIndex,
     );
     const muted = AppColors.sidebarText;
+    final labels = Theme.of(context).textTheme.labelMedium!;
 
     return Scaffold(
       body: Row(
@@ -192,12 +195,14 @@ class AppShell extends ConsumerWidget {
                     labelType: NavigationRailLabelType.all,
                     selectedIconTheme: const IconThemeData(color: AppColors.sidebarAccent),
                     unselectedIconTheme: const IconThemeData(color: muted),
-                    selectedLabelTextStyle: const TextStyle(
+                    // a partir da letra do tema (Manrope): estes estilos substituem os do
+                    // tema, e um TextStyle sem família caía na letra do sistema
+                    selectedLabelTextStyle: labels.copyWith(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
                       fontSize: 12,
                     ),
-                    unselectedLabelTextStyle: const TextStyle(
+                    unselectedLabelTextStyle: labels.copyWith(
                       color: muted,
                       fontSize: 12,
                     ),
@@ -375,6 +380,8 @@ class AppShell extends ConsumerWidget {
                     ),
                     const Divider(color: AppColors.sidebarLine),
                     const SizedBox(height: 12),
+                    // a conta numa linha e os botões noutra: com os dois botões ao lado,
+                    // sobravam ~64 px para o texto e o «Administrador» partia-se em dois
                     Row(
                       children: [
                         CircleAvatar(
@@ -392,6 +399,8 @@ class AppShell extends ConsumerWidget {
                             children: [
                               Text(
                                 user?.name ?? "",
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w600,
@@ -401,6 +410,8 @@ class AppShell extends ConsumerWidget {
                                 user?.role == UserRole.admin
                                     ? "Administrador"
                                     : "Colaborador",
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: AppColors.sidebarText,
                                   fontSize: 12,
@@ -409,6 +420,11 @@ class AppShell extends ConsumerWidget {
                             ],
                           ),
                         ),
+                      ],
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
                         if (!ref.watch(demoModeProvider))
                           IconButton(
                             tooltip: "Mudar palavra-passe",

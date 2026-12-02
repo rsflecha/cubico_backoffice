@@ -10,6 +10,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cubico_backoffice/features/auth/presentation/auth_providers.dart';
 
+/// Largura mínima da lista para a tabela caber inteira (as 10 colunas, medido nas capturas
+/// com ~760 px + margens); abaixo disto a lista usa cartões.
+const _tableMinWidth = 800.0;
+
 class OrdersScreen extends ConsumerWidget {
   const OrdersScreen({super.key});
 
@@ -208,95 +212,98 @@ class OrdersScreen extends ConsumerWidget {
                     Expanded(
                       child: visible.isEmpty
                           ? const Center(child: Text("Nenhuma encomenda corresponde aos filtros."))
-                          : isPhone
-                          ? ListView.separated(
-                              padding: const EdgeInsets.all(AppSpacing.lg),
-                              itemCount: visible.length,
-                              separatorBuilder: (_, _) => const SizedBox(height: 8),
-                              itemBuilder: (context, i) => _OrderCard(
-                                order: visible[i],
-                                channelName: channelName(visible[i].channelId),
-                                canSeeCosts: canSeeCosts,
-                                deadline: _deadline(visible[i]),
-                              ),
-                            )
+                          // cartões ou tabela pela largura que a lista TEM, não pela do ecrã:
+                          // no tablet ao alto, ao lado da barra, a tabela não cabia e escondia
+                          // Pagamento, Prazo, Total e Lucro (só se viam a deslizar de lado)
                           : LayoutBuilder(
-                              builder: (context, constraints) => SingleChildScrollView(
-                                padding: const EdgeInsets.all(AppSpacing.lg),
-                                child: SingleChildScrollView(
-                                  scrollDirection: Axis.horizontal,
-                                  child: ConstrainedBox(
-                                    constraints: BoxConstraints(minWidth: constraints.maxWidth - 32),
-                                    child: DataTable(
-                                      showCheckboxColumn: false,
-                                      columnSpacing: 24,
-                                      horizontalMargin: 12,
-                                      columns: [
-                                        const DataColumn(label: Text("Nº")),
-                                        const DataColumn(label: Text("Data")),
-                                        const DataColumn(label: Text("Cliente")),
-                                        const DataColumn(label: Text("Canal")),
-                                        const DataColumn(label: Text("Artigos"), numeric: true),
-                                        const DataColumn(label: Text("Estado")),
-                                        const DataColumn(label: Text("Pagamento")),
-                                        const DataColumn(label: Text("Prazo")),
-                                        const DataColumn(label: Text("Total"), numeric: true),
-                                        if (canSeeCosts) const DataColumn(label: Text("Lucro"), numeric: true),
-                                      ],
-                                      rows: [
-                                        for (final o in visible)
-                                          DataRow(
-                                            onSelectChanged: (_) => context.push("/orders/${o.id}"),
-                                            // as atrasadas ficam com o fundo avermelhado
-                                            color: o.isOverdue
-                                                ? WidgetStatePropertyAll(Colors.red.withValues(alpha: 0.06))
-                                                : null,
-                                            cells: [
-                                              DataCell(
-                                                Text(
-                                                  "#${o.orderNumber}",
-                                                  style: AppTextStyles.mono.copyWith(
-                                                    color: AppColors.goldText,
-                                                    fontWeight: FontWeight.w600,
-                                                  ),
-                                                ),
-                                              ),
-                                              DataCell(Text(shortDate(o.createdAt))),
-                                              DataCell(Text(o.customerName)),
-                                              DataCell(Text(channelName(o.channelId))),
-                                              DataCell(Text("${o.itemCount}")),
-                                              DataCell(_StatusBadge(o.status)),
-                                              DataCell(
-                                                Text(
-                                                  o.paymentStatus.label,
-                                                  style: TextStyle(color: o.paymentStatus.color),
-                                                ),
-                                              ),
-                                              DataCell(_deadline(o)),
-                                              DataCell(
-                                                Text(
-                                                  euro(o.total),
-                                                  style: AppTextStyles.mono.copyWith(
-                                                    color: o.status == OrderStatus.cancelled
-                                                        ? AppColors.textMuted
-                                                        : null,
-                                                  ),
-                                                ),
-                                              ),
-                                              if (canSeeCosts)
-                                                DataCell(
-                                                  Text(
-                                                    euro(o.profit),
-                                                    style: AppTextStyles.mono.copyWith(color: profitColor(o)),
-                                                  ),
+                              builder: (context, constraints) => isPhone || constraints.maxWidth < _tableMinWidth
+                                  ? ListView.separated(
+                                      padding: const EdgeInsets.all(AppSpacing.lg),
+                                      itemCount: visible.length,
+                                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                                      itemBuilder: (context, i) => _OrderCard(
+                                        order: visible[i],
+                                        channelName: channelName(visible[i].channelId),
+                                        canSeeCosts: canSeeCosts,
+                                        deadline: _deadline(visible[i]),
+                                      ),
+                                    )
+                                  : SingleChildScrollView(
+                                      padding: const EdgeInsets.all(AppSpacing.lg),
+                                      child: SingleChildScrollView(
+                                        scrollDirection: Axis.horizontal,
+                                        child: ConstrainedBox(
+                                          constraints: BoxConstraints(minWidth: constraints.maxWidth - 32),
+                                          child: DataTable(
+                                            showCheckboxColumn: false,
+                                            columnSpacing: 24,
+                                            horizontalMargin: 12,
+                                            columns: [
+                                              const DataColumn(label: Text("Nº")),
+                                              const DataColumn(label: Text("Data")),
+                                              const DataColumn(label: Text("Cliente")),
+                                              const DataColumn(label: Text("Canal")),
+                                              const DataColumn(label: Text("Artigos"), numeric: true),
+                                              const DataColumn(label: Text("Estado")),
+                                              const DataColumn(label: Text("Pagamento")),
+                                              const DataColumn(label: Text("Prazo")),
+                                              const DataColumn(label: Text("Total"), numeric: true),
+                                              if (canSeeCosts) const DataColumn(label: Text("Lucro"), numeric: true),
+                                            ],
+                                            rows: [
+                                              for (final o in visible)
+                                                DataRow(
+                                                  onSelectChanged: (_) => context.push("/orders/${o.id}"),
+                                                  // as atrasadas ficam com o fundo avermelhado
+                                                  color: o.isOverdue
+                                                      ? WidgetStatePropertyAll(Colors.red.withValues(alpha: 0.06))
+                                                      : null,
+                                                  cells: [
+                                                    DataCell(
+                                                      Text(
+                                                        "#${o.orderNumber}",
+                                                        style: AppTextStyles.mono.copyWith(
+                                                          color: AppColors.goldText,
+                                                          fontWeight: FontWeight.w600,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    DataCell(Text(shortDate(o.createdAt))),
+                                                    DataCell(Text(o.customerName)),
+                                                    DataCell(Text(channelName(o.channelId))),
+                                                    DataCell(Text("${o.itemCount}")),
+                                                    DataCell(_StatusBadge(o.status)),
+                                                    DataCell(
+                                                      Text(
+                                                        o.paymentStatus.label,
+                                                        style: TextStyle(color: o.paymentStatus.color),
+                                                      ),
+                                                    ),
+                                                    DataCell(_deadline(o)),
+                                                    DataCell(
+                                                      Text(
+                                                        euro(o.total),
+                                                        style: AppTextStyles.mono.copyWith(
+                                                          color: o.status == OrderStatus.cancelled
+                                                              ? AppColors.textMuted
+                                                              : null,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    if (canSeeCosts)
+                                                      DataCell(
+                                                        Text(
+                                                          euro(o.profit),
+                                                          style: AppTextStyles.mono.copyWith(color: profitColor(o)),
+                                                        ),
+                                                      ),
+                                                  ],
                                                 ),
                                             ],
                                           ),
-                                      ],
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
-                              ),
                             ),
                     ),
                   ],
