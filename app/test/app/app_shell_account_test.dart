@@ -67,6 +67,13 @@ void main() {
       expect(find.byTooltip("Terminar sessão"), findsOneWidget);
       expect(_fitsWhole(tester, "Administrador"), isTrue);
       expect(_fitsWhole(tester, "Rui Santos"), isTrue);
+      // decisão do Rui (2026-12-03): tudo numa linha, os botões ao lado do nome e não por baixo
+      final top = tester.getTopLeft(find.text("Rui Santos")).dy;
+      final bottom = tester.getBottomLeft(find.text("Administrador")).dy;
+      for (final tip in ["Mudar palavra-passe", "Terminar sessão"]) {
+        final y = tester.getCenter(find.byTooltip(tip)).dy;
+        expect(y, inInclusiveRange(top, bottom), reason: "«$tip» fora da linha da conta");
+      }
     });
   }
 

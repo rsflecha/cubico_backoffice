@@ -380,8 +380,9 @@ class AppShell extends ConsumerWidget {
                     ),
                     const Divider(color: AppColors.sidebarLine),
                     const SizedBox(height: 12),
-                    // a conta numa linha e os botões noutra: com os dois botões ao lado,
-                    // sobravam ~64 px para o texto e o «Administrador» partia-se em dois
+                    // tudo numa linha (decisão do Rui, 2026-12-03), com os botões compactos:
+                    // com o tamanho normal (48 px cada) sobravam ~64 px para o texto e o
+                    // «Administrador» partia-se em dois
                     Row(
                       children: [
                         CircleAvatar(
@@ -420,14 +421,10 @@ class AppShell extends ConsumerWidget {
                             ],
                           ),
                         ),
-                      ],
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
                         if (!ref.watch(demoModeProvider))
                           IconButton(
                             tooltip: "Mudar palavra-passe",
+                            visualDensity: VisualDensity.compact,
                             onPressed: () => showChangePasswordDialog(context),
                             icon: const Icon(
                               Icons.key_outlined,
@@ -436,6 +433,7 @@ class AppShell extends ConsumerWidget {
                           ),
                         IconButton(
                           tooltip: "Terminar sessão",
+                          visualDensity: VisualDensity.compact,
                           onPressed: () =>
                               ref.read(sessionProvider.notifier).signOut(),
                           icon: const Icon(

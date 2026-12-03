@@ -141,6 +141,27 @@ ColorScheme buildColorScheme() {
   );
 }
 
+/// Espera que as letras da marca cheguem antes do primeiro ecrã (até [timeout]).
+///
+/// Na web (e na 1.ª abertura no Windows e no Android) o google_fonts vai buscá-las à internet
+/// DEPOIS do primeiro desenho. Os botões de escolha medem os rótulos uma vez e guardam a medida:
+/// medidos com a letra provisória (mais estreita), «14 dias» e «30 dias» partiam-se em duas
+/// linhas no Dashboard (2026-12-03) e só se arranjavam ao mudar de período. Sem internet,
+/// desiste ao fim do [timeout] e a app abre na mesma.
+Future<void> preloadBrandFonts({Duration timeout = const Duration(seconds: 3)}) async {
+  // pedir cada estilo é o que manda o google_fonts ir buscar o ficheiro
+  for (final weight in [FontWeight.w400, FontWeight.w500, FontWeight.w600, FontWeight.w700]) {
+    GoogleFonts.manrope(fontWeight: weight);
+    GoogleFonts.jetBrainsMono(fontWeight: weight);
+  }
+  GoogleFonts.poppins(fontWeight: FontWeight.w600);
+  try {
+    await GoogleFonts.pendingFonts().timeout(timeout);
+  } catch (_) {
+    // sem rede ou letra em falta: abre com a letra provisória (como antes)
+  }
+}
+
 ThemeData buildTheme() {
   final scheme = buildColorScheme();
   final buttonShape = RoundedRectangleBorder(borderRadius: AppRadius.medium);
