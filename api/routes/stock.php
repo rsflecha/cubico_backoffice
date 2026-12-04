@@ -118,3 +118,28 @@ $app->post('/api/filaments/{id}/adjustments', function (Request $request, Respon
     }
     return stockCreated($response, $id, $movementId);
 })->add($requireAdmin)->add($requireAuth);
+
+// POST /api/filaments/{id}/waste → gasto fora das encomendas: {grams, note} (só administrador)
+$app->post('/api/filaments/{id}/waste', function (Request $request, Response $response, array $args) {
+    $id = (int) $args['id'];
+    $body = body($request);
+
+    $grams = stockNumber($body['grams'] ?? null);
+    if ($grams === null) {
+        return fail($response, 'As gramas têm de ser um número.', 422);
+    }
+    $note = $body['note'] ?? '';
+    if (!is_string($note)) {
+        return fail($response, 'A nota tem de ser texto.', 422);
+    }
+    if (!stockFilamentExists($id)) {
+        return fail($response, 'Esse filamento não existe.', 404);
+    }
+
+    try {
+        $movementId = recordWaste($id, $grams, $note, $request->getAttribute('userId'));
+    } catch (InvalidArgumentException $e) {
+        return fail($response, $e->getMessage(), 422);
+    }
+    return stockCreated($response, $id, $movementId);
+})->add($requireAdmin)->add($requireAuth);

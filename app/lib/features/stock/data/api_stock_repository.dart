@@ -40,4 +40,14 @@ class ApiStockRepository implements StockRepository {
         );
         return FilamentMovement.fromJson(response.data!);
       });
+
+  @override
+  Future<FilamentMovement> recordWaste(int filamentId, {required double grams, required String note}) =>
+      apiCall(() async {
+        final response = await _dio.post<Map<String, dynamic>>(
+          "/filaments/$filamentId/waste",
+          data: {"grams": grams, "note": note},
+        );
+        return FilamentMovement.fromJson(response.data!);
+      });
 }

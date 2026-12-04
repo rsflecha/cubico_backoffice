@@ -1,9 +1,11 @@
+import 'package:cubico_backoffice/core/formatting.dart';
 import 'package:cubico_backoffice/features/costs/data/demo_filament_repository.dart';
 import 'package:cubico_backoffice/features/costs/domain/filament.dart';
 import 'package:cubico_backoffice/features/costs/domain/filament_repository.dart';
 import 'package:cubico_backoffice/features/stock/domain/filament_movement.dart';
 import 'package:cubico_backoffice/features/stock/domain/filament_stock.dart';
 import 'package:cubico_backoffice/features/stock/domain/stock_repository.dart';
+import 'package:cubico_backoffice/features/stock/domain/waste.dart';
 import 'package:cubico_backoffice/features/stock/domain/weighing.dart';
 
 /// O stock em memória, para o modo demo (sem servidor).
@@ -119,6 +121,24 @@ class DemoStockRepository implements StockRepository {
       type: MovementType.adjustment,
       grams: total - _stockOf(filamentId), // a diferença, mesmo que seja 0
       note: note,
+      userName: "Demo",
+      createdAt: DateTime.now(),
+    );
+    (_movements[filamentId] ??= []).add(movement);
+    return movement;
+  }
+
+  @override
+  Future<FilamentMovement> recordWaste(int filamentId, {required double grams, required String note}) async {
+    await _latency();
+    await _filament(filamentId); // rebenta se não existir
+    final problem = wasteProblem(grams: grams, note: note, stockG: _stockOf(filamentId));
+    if (problem != null) throw StateError(problem);
+    final movement = FilamentMovement(
+      id: _nextId++,
+      type: MovementType.failure,
+      grams: -roundGrams(grams),
+      note: note.trim(),
       userName: "Demo",
       createdAt: DateTime.now(),
     );

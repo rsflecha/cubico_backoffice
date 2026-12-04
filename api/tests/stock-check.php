@@ -174,6 +174,28 @@ try {
         $mine !== null && $mine['stock_g'] === 2462.0 && $mine['spools'] === 2.5 && is_int($mine['min_stock_g']),
         $mine
     );
+
+    // Gasto fora das encomendas (peça para casa, impressão falhada): movimento 'failure' negativo.
+    $w = recordWaste($filamentId, 160.9, '  Suporte para casa ', null);
+    $row = $pdo->query("SELECT grams, note, movement_type FROM filament_movements WHERE id = $w")->fetch();
+    check('gasto: movimento failure −160.90 com a nota', $row['movement_type'] === 'failure' && $row['grams'] === '-160.90' && $row['note'] === 'Suporte para casa', $row);
+    $s = filamentStock($filamentId);
+    check('gasto: stock 2462 − 160,9 = 2301.1', $s === 2301.1, $s);
+    $count = fn() => (int) $pdo->query("SELECT COUNT(*) FROM filament_movements WHERE filament_id = $filamentId")->fetchColumn();
+    $n = $count();
+    $m = thrownMessage(fn() => recordWaste($filamentId, 0, 'x', null));
+    check('gasto de 0 g recusado', $m !== null && str_contains($m, 'maiores que zero'), $m);
+    $m = thrownMessage(fn() => recordWaste($filamentId, -5, 'x', null));
+    check('gasto negativo recusado', $m !== null && str_contains($m, 'maiores que zero'), $m);
+    $m = thrownMessage(fn() => recordWaste($filamentId, 10, '   ', null));
+    check('gasto sem nota recusado', $m !== null && str_contains($m, 'para que foi'), $m);
+    $m = thrownMessage(fn() => recordWaste($filamentId, 2301.2, 'x', null));
+    check('gasto maior que o stock recusado (diz quanto há)', $m !== null && str_contains($m, '2301.1 g'), $m);
+    $m = thrownMessage(fn() => recordWaste(999999, 10, 'x', null));
+    check('gasto num filamento que não existe recusado', $m !== null, $m);
+    check('nada gravado nas recusas', $count() === $n, [$count(), $n]);
+    $w2 = recordWaste($filamentId, 2301.1, 'o resto', null);
+    check('gastar o stock todo: fica 0', filamentStock($filamentId) === 0.0 && $w2 > 0, filamentStock($filamentId));
 } catch (Throwable $e) {
     $failures++;
     echo 'FAIL  exceção: ' . get_class($e) . ': ' . $e->getMessage() . "\n";

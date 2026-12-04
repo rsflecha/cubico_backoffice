@@ -132,6 +132,42 @@ void main() {
     expect(movements.first.grams, 1462);
     expect(find.text("Acerto (pesado)"), findsOneWidget);
   });
+
+  testWidgets("gasto: o colaborador não vê «Registar gasto»", (tester) async {
+    await _open(tester, const FilamentStockScreen(filamentId: 1), admin: false);
+    expect(find.textContaining("Compra"), findsOneWidget); // o histórico carregou
+    expect(find.text("Registar gasto"), findsNothing);
+  });
+
+  testWidgets("gasto gravado baixa o stock e entra no histórico com a nota", (tester) async {
+    final container = await _open(tester, const FilamentStockScreen(filamentId: 1));
+    await tester.tap(find.text("Registar gasto"));
+    await _settle(tester);
+    await _type(tester, "Gramas gastas", "160,9");
+    await _type(tester, "Para que foi", "Suporte para casa");
+    expect(find.text("Fica em stock: 839,1 g"), findsOneWidget);
+    await tester.tap(find.text("Gravar"));
+    await _settle(tester);
+    final movements = (await tester.runAsync(() => container.read(stockRepositoryProvider).fetchMovements(1)))!;
+    expect(movements.first.grams, -160.9);
+    expect(find.text("Gasto (fora das encomendas)"), findsOneWidget);
+    expect(find.textContaining("Suporte para casa"), findsOneWidget);
+    expect(find.text("−160,9 g"), findsOneWidget);
+    expect(find.text("839,1 g em stock"), findsOneWidget);
+  });
+
+  testWidgets("gasto: mais do que o stock ou sem nota não se grava", (tester) async {
+    await _open(tester, const FilamentStockScreen(filamentId: 1));
+    await tester.tap(find.text("Registar gasto"));
+    await _settle(tester);
+    await _type(tester, "Gramas gastas", "1500");
+    await _type(tester, "Para que foi", "x");
+    expect(find.textContaining("Só há 1000 g em stock"), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, "Gravar")).onPressed, isNull);
+    await _type(tester, "Gramas gastas", "10");
+    await _type(tester, "Para que foi", "");
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, "Gravar")).onPressed, isNull);
+  });
 }
 
 /// Fix round 1: erros de carregamento e lista de filamentos vazia.

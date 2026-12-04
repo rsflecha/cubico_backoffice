@@ -90,6 +90,16 @@ try {
     $adj = investmentSummary('2026-11-28');
     check('adjustment after purchase clears missing', $adj['waste']['filaments_missing_adjustment'] === $before['waste']['filaments_missing_adjustment'], $adj['waste']);
 
+    // Gasto fora das encomendas (recordWaste): o stock desce e o desperdício sobe o mesmo,
+    // sem voltar a pedir acerto (o gasto não é uma compra).
+    recordWaste($F, 100, 'peça para casa', null);
+    $wst = investmentSummary('2026-11-28');
+    check('gasto: waste.stock_g −100', near($wst['waste']['stock_g'] - $adj['waste']['stock_g'], -100), [$wst['waste'], $adj['waste']]);
+    check('gasto: não volta a pedir acerto', $wst['waste']['filaments_missing_adjustment'] === $adj['waste']['filaments_missing_adjustment'], $wst['waste']);
+    if ($adj['waste']['grams'] !== null) {
+        check('gasto: waste.grams +100', near($wst['waste']['grams'] - $adj['waste']['grams'], 100), [$wst['waste'], $adj['waste']]);
+    }
+
     // Compra com data antiga, gravada DEPOIS do acerto: o acerto é anterior à compra (ordem de gravação), logo em falta
     $H = $mk('Teste invest 3');
     $pdo->prepare("INSERT INTO filament_movements (filament_id, movement_type, grams, created_at) VALUES (?, 'adjustment', 0, '2026-11-27 12:00:00')")->execute([$H]);

@@ -145,6 +145,22 @@ try {
     check('GET /filaments (colaborador) traz empty_spool_g', $c === 200 && ($j[0]['empty_spool_g'] ?? null) !== null, $j[0] ?? null);
     [$c, , $j] = call('PUT', "/filaments/$filamentId", ['empty_spool_g' => 260], $adminToken);
     check('PUT /filaments aceita empty_spool_g', $c === 200 && ($j['empty_spool_g'] ?? null) === 260, [$c, $j]);
+
+    // Gasto fora das encomendas
+    [$c] = call('POST', "/filaments/$filamentId/waste", ['grams' => 10, 'note' => 'casa'], $staffToken);
+    check('colaborador regista gasto: 403', $c === 403, $c);
+    [$c, , $j] = call('POST', "/filaments/$filamentId/waste", ['grams' => 'abc', 'note' => 'casa'], $adminToken);
+    check('gasto "abc": 422', $c === 422, [$c, $j]);
+    [$c, , $j] = call('POST', "/filaments/$filamentId/waste", ['grams' => 10, 'note' => 5], $adminToken);
+    check('gasto com nota que não é texto: 422', $c === 422, [$c, $j]);
+    [$c, , $j] = call('POST', "/filaments/$filamentId/waste", ['grams' => 10], $adminToken);
+    check('gasto sem nota: 422 com "para que foi"', $c === 422 && str_contains((string) ($j['error'] ?? ''), 'para que foi'), [$c, $j]);
+    [$c, , $j] = call('POST', "/filaments/$filamentId/waste", ['grams' => 99999999, 'note' => 'casa'], $adminToken);
+    check('gasto maior que o stock: 422', $c === 422 && str_contains((string) ($j['error'] ?? ''), 'em stock'), [$c, $j]);
+    [$c, , $j] = call('POST', "/filaments/$filamentId/waste", ['grams' => 12.34, 'note' => 'Peça para casa'], $adminToken);
+    check('gasto válido: 201, failure −12.34', $c === 201 && ($j['movement_type'] ?? '') === 'failure' && ($j['grams'] ?? null) === -12.34 && ($j['note'] ?? '') === 'Peça para casa', [$c, $j]);
+    [$c] = call('POST', '/filaments/999999/waste', ['grams' => 1, 'note' => 'x'], $adminToken);
+    check('gasto num filamento que não existe: 404', $c === 404, $c);
 } catch (Throwable $e) {
     $failures++;
     echo 'FAIL  exceção: ' . get_class($e) . ': ' . $e->getMessage() . "\n";

@@ -41,6 +41,17 @@ void main() {
     expect([f.paidPrice, f.shippingCost, f.spoolsInOrder, f.emptySpoolG], [20, 3, 2, 200]);
   });
 
+  test("um gasto de 160,9 g baixa o stock e fica no histórico como falha, com a nota", () async {
+    final r = make();
+    await r.addPurchase(1, spools: 1, paidPrice: 20, shippingShare: 0);
+    final m = await r.recordWaste(1, grams: 160.9, note: " Suporte para casa ");
+    expect(m.type, MovementType.failure);
+    expect(m.grams, -160.9);
+    expect(m.note, "Suporte para casa");
+    expect(await stockOf(r, 1), closeTo(839.1, 0.001));
+    expect(() => r.recordWaste(1, grams: 900, note: "x"), throwsStateError, reason: "mais do que o stock");
+  });
+
   test("um acerto com 1 rolo fechado deixa o stock em 1000 g", () async {
     final r = make();
     await r.addPurchase(1, spools: 2, paidPrice: 20, shippingShare: 3);

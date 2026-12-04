@@ -7,10 +7,11 @@ import 'package:cubico_backoffice/features/stock/domain/filament_movement.dart';
 import 'package:cubico_backoffice/features/stock/presentation/stock_providers.dart';
 import 'package:cubico_backoffice/features/stock/presentation/stock_screen.dart';
 import 'package:cubico_backoffice/features/stock/presentation/widgets/adjustment_dialog.dart';
+import 'package:cubico_backoffice/features/stock/presentation/widgets/waste_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// O histórico de um filamento (o livro de movimentos) e o botão «Acertar».
+/// O histórico de um filamento (o livro de movimentos) e os botões «Acertar» e «Registar gasto».
 class FilamentStockScreen extends ConsumerWidget {
   const FilamentStockScreen({super.key, required this.filamentId});
 
@@ -42,21 +43,28 @@ class FilamentStockScreen extends ConsumerWidget {
         data: (list) => ListView(
           padding: const EdgeInsets.all(AppSpacing.xl),
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    stock == null ? "" : "${gramsText(stock.stockG)} em stock",
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                if (isAdmin && filament != null && stock != null)
+            Text(
+              stock == null ? "" : "${gramsText(stock.stockG)} em stock",
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            // os botões por baixo do número: no telemóvel não cabem os dois ao lado dele
+            if (isAdmin && filament != null && stock != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
                   FilledButton(
                     onPressed: () => showAdjustmentDialog(context, filament: filament, currentStockG: stock.stockG),
                     child: const Text("Acertar"),
                   ),
-              ],
-            ),
+                  OutlinedButton(
+                    onPressed: () => showWasteDialog(context, filament: filament, currentStockG: stock.stockG),
+                    child: const Text("Registar gasto"),
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: 16),
             if (list.isEmpty)
               const Padding(padding: EdgeInsets.symmetric(vertical: AppSpacing.xl), child: Text("Ainda não há movimentos."))
@@ -76,7 +84,8 @@ class FilamentStockScreen extends ConsumerWidget {
     return switch (m.type) {
       MovementType.purchase => "Compra · ${m.spools ?? 0} ${m.spools == 1 ? "rolo" : "rolos"}",
       MovementType.consumption => "Consumo$job",
-      MovementType.failure => "Falha$job",
+      // sem tarefa: gasto registado à mão (peça para casa, impressão falhada)
+      MovementType.failure => m.printJobId == null ? "Gasto (fora das encomendas)" : "Falha$job",
       MovementType.adjustment => "Acerto (pesado)",
       MovementType.reversal => "Estorno$job",
     };

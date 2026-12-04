@@ -148,6 +148,47 @@ function recordAdjustment(int $filamentId, int $closedSpools, array $openGrossG,
 }
 
 /**
+ * Gasto fora das encomendas (uma peça para casa, uma impressão falhada): o stock desce já, com
+ * uma nota a dizer para que foi. Grava um movimento 'failure' negativo. Como o desperdício do
+ * cartão «Investimento e retorno» é comprado − vendido − stock, o gasto entra lá sozinho.
+ * Recusa gramas ≤ 0, nota vazia e mais gramas do que há em stock. Devolve o id do movimento.
+ */
+function recordWaste(int $filamentId, float $grams, string $note, ?int $userId): int
+{
+    $grams = round($grams, 2);
+    if ($grams <= 0) {
+        throw new InvalidArgumentException('As gramas têm de ser maiores que zero.');
+    }
+    $note = trim($note);
+    if ($note === '') {
+        throw new InvalidArgumentException('Escreve para que foi (ex.: peça para casa, impressão falhada).');
+    }
+    // A coluna tem 255 caracteres.
+    $note = preg_replace('/^(.{0,255}).*$/su', '$1', $note) ?? $note;
+
+    return stockInTransaction(function (PDO $pdo) use ($filamentId, $grams, $note, $userId): int {
+        // Bloqueia a linha do filamento: dois gastos ao mesmo tempo não passam o stock para negativo.
+        $st = $pdo->prepare('SELECT id FROM filaments WHERE id = ? FOR UPDATE');
+        $st->execute([$filamentId]);
+        if ($st->fetch() === false) {
+            throw new InvalidArgumentException('Esse filamento não existe.');
+        }
+        $stock = filamentStock($filamentId);
+        if ($grams > $stock) {
+            throw new InvalidArgumentException(
+                'Só há ' . stockGramsText($stock) . ' g em stock deste filamento. Se gastaste mais, acerta o stock pesando.'
+            );
+        }
+        $pdo->prepare(
+            "INSERT INTO filament_movements (filament_id, movement_type, grams, note, user_id)
+             VALUES (?, 'failure', ?, ?, ?)"
+        )->execute([$filamentId, -$grams, $note, $userId]);
+
+        return (int) $pdo->lastInsertId();
+    });
+}
+
+/**
  * Os movimentos de um filamento, o mais recente primeiro. Sem $withPrices, as compras não trazem
  * paid_price nem shipping_cost (o colaborador não vê o que a loja pagou).
  * Com $onlyMovementId devolve só esse movimento (ou lista vazia se não for deste filamento).

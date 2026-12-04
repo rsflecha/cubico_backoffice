@@ -15,4 +15,8 @@ abstract interface class StockRepository {
     required List<double> openGrossG,
     String? note,
   });
+
+  /// Gasto fora das encomendas (peça para casa, impressão falhada): tira [grams] ao stock,
+  /// com uma nota a dizer para que foi. Fica no histórico como falha.
+  Future<FilamentMovement> recordWaste(int filamentId, {required double grams, required String note});
 }
