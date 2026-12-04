@@ -276,8 +276,10 @@ class CostCardState extends ConsumerState<CostCard> {
                   ),
                 ),
                 const SizedBox(width: 8),
+                // 120 px: cabe «1234,56» inteiro (com 96 px «160,90» ficava cortado;
+                // test/features/products/recipe_grams_width_test.dart)
                 SizedBox(
-                  width: 96,
+                  width: 120,
                   child: TextField(
                     controller: line.grams,
                     style: AppTextStyles.mono,
