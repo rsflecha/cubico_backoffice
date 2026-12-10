@@ -6,22 +6,13 @@ import 'package:cubico_backoffice/features/costs/presentation/costs_providers.da
 import 'package:cubico_backoffice/features/products/domain/product.dart';
 import 'package:cubico_backoffice/features/orders/presentation/orders_providers.dart';
 import 'package:cubico_backoffice/features/production/domain/print_job.dart';
+import 'package:cubico_backoffice/features/production/presentation/production_labels.dart';
 import 'package:cubico_backoffice/features/production/presentation/production_providers.dart';
 import 'package:cubico_backoffice/features/products/domain/variant.dart';
 import 'package:cubico_backoffice/features/products/presentation/products_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// O nome de cada coluna.
-extension _StatusLabel on PrintJobStatus {
-  String get label => switch (this) {
-    PrintJobStatus.queued => "Por imprimir",
-    PrintJobStatus.printing => "A imprimir",
-    PrintJobStatus.postProcessing => "Pós-processamento",
-    PrintJobStatus.done => "Concluído",
-  };
-}
 
 class ProductionScreen extends ConsumerWidget {
   const ProductionScreen({super.key});

@@ -10,6 +10,9 @@ import 'package:cubico_backoffice/features/orders/presentation/order_labels.dart
 import 'package:cubico_backoffice/features/orders/presentation/orders_providers.dart';
 import 'package:cubico_backoffice/features/orders/presentation/widgets/mark_paid_dialog.dart';
 import 'package:cubico_backoffice/features/orders/presentation/widgets/status_badge.dart';
+import 'package:cubico_backoffice/features/production/domain/order_production.dart';
+import 'package:cubico_backoffice/features/production/domain/print_job.dart';
+import 'package:cubico_backoffice/features/production/presentation/production_labels.dart';
 import 'package:cubico_backoffice/features/production/presentation/production_providers.dart';
 import 'package:cubico_backoffice/features/products/domain/product.dart';
 import 'package:cubico_backoffice/features/products/domain/variant.dart';
@@ -41,6 +44,8 @@ class OrderDetailScreen extends ConsumerWidget {
     final products = ref.watch(productsProvider).value ?? [];
     final variants = ref.watch(allVariantsProvider).value ?? <Variant>[];
     final canSeeCosts = ref.watch(sessionProvider)?.canSeeCosts ?? false;
+    // as tarefas desta encomenda no quadro da Produção (vazio enquanto não chegam)
+    final production = orderProduction(ref.watch(printJobsProvider).value ?? const <PrintJob>[], order.id);
 
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= 1100;
@@ -121,6 +126,40 @@ class OrderDetailScreen extends ConsumerWidget {
     /// Passa a encomenda para o estado seguinte.
     Future<void> advance() async {
       final next = order.nextStatus!;
+      // à mão para Pronta (ou mais à frente) com tarefas por concluir no quadro:
+      // pergunta o que lhes fazer, senão ficavam no quadro como se faltasse imprimir
+      if (next != OrderStatus.inProduction) {
+        final List<PrintJob> jobs;
+        try {
+          jobs = await ref.read(printJobsProvider.future);
+        } catch (_) {
+          return; // sem saber das tarefas não se avança às cegas (o ecrã mostra o erro do quadro)
+        }
+        final open = orderProduction(jobs, order.id).open;
+        if (open > 0) {
+          if (!context.mounted) return;
+          final choice = await showDialog<_OpenJobsChoice>(
+            context: context,
+            builder: (_) => _OpenJobsDialog(open: open),
+          );
+          if (choice == null) return; // cancelou: fica tudo como estava
+          if (choice == _OpenJobsChoice.complete) {
+            try {
+              await ref.read(productionServiceProvider).completeOpenJobs(order.id, DateTime.now());
+            } catch (error) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content: Text("Não foi possível concluir as tarefas. ${error is ApiException ? error.message : "Tenta outra vez."}"),
+                ));
+              }
+              ref.invalidate(printJobsProvider);
+              return; // a encomenda não avança sem as tarefas
+            }
+            ref.invalidate(printJobsProvider);
+          }
+        }
+      }
+      if (!context.mounted) return;
       // entregar uma encomenda por pagar: pergunta primeiro se já pagou (senão ficava esquecida)
       if (next == OrderStatus.delivered && order.paymentStatus == PaymentStatus.unpaid) {
         final method = await showDialog<String>(
@@ -152,6 +191,10 @@ class OrderDetailScreen extends ConsumerWidget {
     final leftCards = <Widget>[
       _itemsCard(context, order, variants, products),
       const SizedBox(height: 16),
+      if (production.total > 0) ...[
+        _productionCard(context, production, variants, products),
+        const SizedBox(height: 16),
+      ],
       _moneyCard(context, order, channel?.name ?? "canal", canSeeCosts),
     ];
 
@@ -346,6 +389,54 @@ class OrderDetailScreen extends ConsumerWidget {
   }
 
   /// O cartão com o recebido (à esquerda) e os custos com o lucro (à direita, só para quem pode ver).
+  /// O cartão "Produção": cada tarefa desta encomenda e a coluna do quadro onde está.
+  /// A encomenda só diz «Em produção»; isto mostra o avanço de cada artigo.
+  Widget _productionCard(
+    BuildContext context,
+    OrderProduction production,
+    List<Variant> variants,
+    List<Product> products,
+  ) {
+    final small = Theme.of(context).textTheme.bodySmall;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text("Produção", style: Theme.of(context).textTheme.titleMedium)),
+                Text(production.summary!, style: small),
+              ],
+            ),
+            for (final job in production.jobs) ...[
+              const Divider(height: 24),
+              Builder(builder: (context) {
+                final variant = variants.where((v) => v.id == job.variantId).firstOrNull;
+                final name = variant?.titleWith(
+                      products.where((p) => p.id == variant.productId).firstOrNull?.name,
+                    ) ??
+                    "Variante ${job.variantId}";
+                final done = job.status == PrintJobStatus.done;
+                return Row(
+                  children: [
+                    Expanded(child: Text("${job.quantity} × $name")),
+                    const SizedBox(width: 12),
+                    Text(
+                      job.status.label,
+                      style: TextStyle(fontWeight: FontWeight.w600, color: done ? AppColors.success : null),
+                    ),
+                  ],
+                );
+              }),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _moneyCard(
     BuildContext context,
     Order order,
@@ -747,6 +838,41 @@ class _HistoryCard extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// O que fazer às tarefas por concluir quando a encomenda avança à mão.
+enum _OpenJobsChoice { complete, orderOnly }
+
+/// «Há 2 tarefas por concluir na Produção»: passá-las a Concluído (o normal: a peça já está
+/// feita e o quadro não foi atualizado) ou avançar só a encomenda.
+class _OpenJobsDialog extends StatelessWidget {
+  const _OpenJobsDialog({required this.open});
+
+  final int open;
+
+  @override
+  Widget build(BuildContext context) {
+    final one = open == 1;
+    return AlertDialog(
+      title: Text(one ? "Há 1 tarefa por concluir na Produção" : "Há $open tarefas por concluir na Produção"),
+      content: Text(
+        one
+            ? "Passá-la a Concluído? Sai do quadro como feita."
+            : "Passá-las a Concluído? Saem do quadro como feitas.",
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancelar")),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _OpenJobsChoice.orderOnly),
+          child: const Text("Só a encomenda"),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _OpenJobsChoice.complete),
+          child: const Text("Passar a Concluído"),
+        ),
+      ],
     );
   }
 }

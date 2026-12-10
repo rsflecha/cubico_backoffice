@@ -5,6 +5,9 @@ import 'package:cubico_backoffice/features/etsy/presentation/etsy_sync_bar.dart'
 import 'package:cubico_backoffice/features/orders/domain/order.dart';
 import 'package:cubico_backoffice/features/orders/presentation/order_labels.dart';
 import 'package:cubico_backoffice/features/orders/presentation/orders_providers.dart';
+import 'package:cubico_backoffice/features/production/domain/order_production.dart';
+import 'package:cubico_backoffice/features/production/domain/print_job.dart';
+import 'package:cubico_backoffice/features/production/presentation/production_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,6 +30,12 @@ class OrdersScreen extends ConsumerWidget {
     final channelFilter = ref.watch(orderChannelFilterProvider);
     final quick = ref.watch(orderQuickFilterProvider); // veio de um KPI do Dashboard
     final now = DateTime.now();
+    // o avanço na Produção de cada encomenda (vazio enquanto as tarefas não chegam)
+    final production = productionByOrder(ref.watch(printJobsProvider).value ?? const <PrintJob>[]);
+
+    // «1 de 2 concluídas», só nas que estão Em produção (numa Pronta seria sempre «2 de 2»)
+    String? productionSummary(Order o) =>
+        o.status == OrderStatus.inProduction ? production[o.id]?.summary : null;
 
     // o nome do canal a partir do id: 1 → "Etsy"
     String channelName(int id) => channels.where((c) => c.id == id).firstOrNull?.name ?? "—";
@@ -226,6 +235,7 @@ class OrdersScreen extends ConsumerWidget {
                                         channelName: channelName(visible[i].channelId),
                                         canSeeCosts: canSeeCosts,
                                         deadline: _deadline(visible[i]),
+                                        productionSummary: productionSummary(visible[i]),
                                       ),
                                     )
                                   : SingleChildScrollView(
@@ -236,6 +246,9 @@ class OrdersScreen extends ConsumerWidget {
                                           constraints: BoxConstraints(minWidth: constraints.maxWidth - 32),
                                           child: DataTable(
                                             showCheckboxColumn: false,
+                                            // a linha cresce quando precisa (estado + «1 de 2 concluídas»,
+                                            // sobretudo com a letra grande); as outras ficam com a altura normal
+                                            dataRowMaxHeight: double.infinity,
                                             columnSpacing: 24,
                                             horizontalMargin: 12,
                                             columns: [
@@ -272,7 +285,7 @@ class OrdersScreen extends ConsumerWidget {
                                                     DataCell(Text(o.customerName)),
                                                     DataCell(Text(channelName(o.channelId))),
                                                     DataCell(Text("${o.itemCount}")),
-                                                    DataCell(_StatusBadge(o.status)),
+                                                    DataCell(_StatusWithProduction(o.status, productionSummary(o))),
                                                     DataCell(
                                                       Text(
                                                         o.paymentStatus.label,
@@ -335,12 +348,19 @@ class OrdersScreen extends ConsumerWidget {
 ///   13 nov · Etsy · 2 artigos     lucro 25,40 €
 ///   [Pendente]  Pago                 Prazo 17 nov
 class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.order, required this.channelName, required this.canSeeCosts, required this.deadline});
+  const _OrderCard({
+    required this.order,
+    required this.channelName,
+    required this.canSeeCosts,
+    required this.deadline,
+    this.productionSummary,
+  });
 
   final Order order;
   final String channelName;
   final bool canSeeCosts;
   final Widget deadline;
+  final String? productionSummary; // «1 de 2 concluídas», só Em produção
 
   @override
   Widget build(BuildContext context) {
@@ -408,6 +428,7 @@ class _OrderCard extends StatelessWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   _StatusBadge(o.status),
+                  if (productionSummary != null) Text(productionSummary!, style: const TextStyle(fontSize: 12)),
                   Text(o.paymentStatus.label, style: TextStyle(fontSize: 12, color: o.paymentStatus.color)),
                   if (o.shipByDate != null)
                     DefaultTextStyle.merge(
@@ -439,6 +460,29 @@ class _StatusBadge extends StatelessWidget {
         status.label,
         style: TextStyle(color: status.color, fontSize: 12, fontWeight: FontWeight.w600),
       ),
+    );
+  }
+}
+
+/// Na tabela: a etiqueta do estado e, por baixo, o avanço na Produção («1 de 2 concluídas»).
+class _StatusWithProduction extends StatelessWidget {
+  const _StatusWithProduction(this.status, this.summary);
+
+  final OrderStatus status;
+  final String? summary;
+
+  @override
+  Widget build(BuildContext context) {
+    if (summary == null) return _StatusBadge(status);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        _StatusBadge(status),
+        const SizedBox(height: 2),
+        Text(summary!, style: Theme.of(context).textTheme.bodySmall),
+      ],
     );
   }
 }

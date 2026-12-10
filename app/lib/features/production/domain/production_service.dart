@@ -45,6 +45,22 @@ class ProductionService {
     return true;
   }
 
+  /// Passa a «Concluído» as tarefas da encomenda que ainda não estão lá (quando a encomenda
+  /// avança à mão para Pronta ou mais à frente, e o Rui confirma). As que nunca começaram
+  /// ganham início e fim = [now]; as começadas guardam a hora de início que tinham.
+  /// Devolve quantas mudou.
+  Future<int> completeOpenJobs(int orderId, DateTime now) async {
+    final open = (await _jobs.fetchAll())
+        .where((j) => j.orderId == orderId && j.status != PrintJobStatus.done)
+        .toList();
+    for (final j in open) {
+      await _jobs.update(
+        j.copyWith(status: PrintJobStatus.done, startedAt: j.startedAt ?? now, finishedAt: j.finishedAt ?? now),
+      );
+    }
+    return open.length;
+  }
+
   /// Acerta o estado da encomenda depois de mexer numa tarefa dela:
   /// todas concluídas → "Pronta"; alguma por concluir → volta a "Em produção".
   Future<void> syncOrder(int orderId) async {
