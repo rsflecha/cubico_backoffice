@@ -116,7 +116,7 @@ API (dentro de `api/`):
   NÃO entra nas Encomendas (o recibo fica "por associar", `etsy_sync.php`) — desativá-lo na Etsy.
 - Face ID / impressão digital (passkeys, migração 010): feito só para o site (browser), provado num iPhone verdadeiro a 2026-11-19. A APK fica para uma 2.ª fase (outro pacote); a app de Windows não precisa (decisão do Rui). Ativar pede a palavra-passe; mudá-la ou repô-la apaga as passkeys.
 - Compras a fornecedores: (1) mês de início dos custos fixos confirmado e (2) compras antigas lançadas — feitos pelo Rui (confirmado a 2026-12-01). Falta (3): o acerto por pesagem no Stock, deixado para o fim (decisão do Rui a 2026-12-02).
-- Stock de filamento (passo 3, POR FAZER pelo Rui, deixado para o fim por decisão dele a 2026-12-02): pesar um carretel vazio de cada marca e preencher a tara; depois o acerto inicial de cada filamento. Até lá, o stock e o desperdício do cartão «Investimento e retorno» não são de confiança. O ecrã Stock existe na web e, desde a v0.3.3, no Windows e na APK.
+- Stock de filamento (passo 3, pelo Rui, deixado para o fim por decisão dele a 2026-12-02): tara do carretel vazio FEITA (212 g, preenchida pelo Rui a 2026-12-09); FALTA o acerto inicial de cada filamento (Stock → filamento → Acertar). Até lá, o stock e o desperdício do cartão «Investimento e retorno» não são de confiança. O ecrã Stock existe na web e, desde a v0.3.3, no Windows e na APK.
 - Vinted: taxas a 0 no canal (2026-12-02) até o Rui confirmar o que a Vinted cobra; preencher em Custos e preços → Taxas.
 - Impressora Bambu Lab A1: só depois da Etsy. O Rui usa a app Bambu Handy, por isso o "Developer Mode" está fora de questão; a opção seria a nuvem da Bambu (não oficial).
 
